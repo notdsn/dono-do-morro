@@ -105,13 +105,15 @@ const MS={ // semanais
  caixa:{t:'Chegue a {r2} de caixa',m:()=>Math.round((G.jog().caixa*1.5+50000)/10000)*10000,r:()=>25000,xp:120},
  op6:{t:'Vença {m} operações nesta semana',m:()=>6,r:()=>30000,xp:150,pol:1},
  apr15:{t:'Apreenda {m} armas nesta semana',m:()=>15,r:()=>30000,xp:150,pol:1},
- rotas3:{t:'Vença {m} invasões escolhendo a entrada',m:()=>3,r:()=>20000,xp:120}
+ rotas3:{t:'Vença {m} invasões escolhendo a entrada',m:()=>3,r:()=>20000,xp:120},
+ ordens:{t:'Cumpra {m} ordem do chefão nesta semana',m:()=>1,r:()=>15000,xp:120,crime:1,hier:1}
 };
-function serve(d){ return pol()?!d.crime:!d.pol; }
+function serve(d){ if(d.hier&&!(G.superior&&G.superior()>=0)) return false; return pol()?!d.crime:!d.pol; }
 function criar(def,id){ const meta=def.m(); const rec=def.r(meta); const txt=def.t.replace('{m}',meta).replace('{r}',R$(meta)).replace('{r2}',R$(meta)); return {id,t:txt,meta,prog:0,rec,xp:def.xp,ok:false}; }
 function novasDiarias(){ const S=G.S; const L=Object.keys(MD).filter(k=>serve(MD[k])&&(!MD[k].raro||rnd()<.5)); const esc=[]; while(esc.length<2&&L.length){ const k=L.splice(Math.floor(rnd()*L.length),1)[0]; esc.push(criar(MD[k],k)); } S.miss.dia={d:S.dia,L:esc}; }
 function novaSemanal(){ const S=G.S; const L=Object.keys(MS).filter(k=>serve(MS[k])); const k=pick(L); S.miss.sem={ini:S.dia,fim:S.dia+6,L:[criar(MS[k],k)]}; }
 function todas(){ const S=G.S; return [].concat(S.miss.dia?S.miss.dia.L:[],S.miss.sem?S.miss.sem.L:[]); }
+G.missProg=(id,v)=>prog(id,v);
 function prog(id,v,abs){ const S=G.S; if(!S||!S.miss) return; todas().forEach(x=>{ if(x.ok||x.id!==id) return; x.prog=abs?Math.max(x.prog,v):x.prog+v; if(x.prog>=x.meta) cumprir(x); }); }
 function cumprir(x){ const S=G.S,J=G.jog(); x.ok=true; x.prog=x.meta; J.caixa+=x.rec; if(G.xp) G.xp(x.xp,'missao'); S.cont.missoes=(S.cont.missoes||0)+1;
   G._x.log('Missão cumprida: '+x.t+'. Recompensa: '+R$(x.rec)+' e '+x.xp+' XP.','evento',{img:'dinheiro'});
@@ -155,9 +157,13 @@ const CQ=[
  {id:'acordos3',n:'Diplomata',d:'Feche três acordos.',ok:S=>(S.cont.acordos||0)>=3},
  {id:'x9',n:'Ouvido no morro',d:'Compre informação de um X9.',ok:S=>!!S.cont.x9,crime:1},
  {id:'missoes10',n:'Palavra cumprida',d:'Cumpra dez missões.',ok:S=>(S.cont.missoes||0)>=10},
- {id:'dia100',n:'Cem dias',d:'Fique 100 dias no comando.',ok:S=>S.dia>=100}
+ {id:'dia100',n:'Cem dias',d:'Fique 100 dias no comando.',ok:S=>S.dia>=100},
+ {id:'gerente',n:'Promovido',d:'Suba de frente do morro para gerente geral.',ok:S=>!!(S.hier&&(S.hier.rank>=1||S.hier.chefao)),crime:1,hier:1},
+ {id:'conselho',n:'Lugar na mesa',d:'Chegue ao conselho da facção.',ok:S=>!!(S.hier&&(S.hier.rank>=2||S.hier.chefao)),crime:1,hier:1},
+ {id:'trono',n:'O trono',d:'Vire o chefão da sua facção.',ok:S=>!!(S.hier&&S.hier.chefao),crime:1,hier:1},
+ {id:'golpe',n:'Golpe de mestre',d:'Tome o comando com um golpe.',ok:S=>!!(S.hier&&S.hier.golpeOk),crime:1,hier:1}
 ];
-function lista(){ return CQ.filter(c=>pol()?!c.crime:!c.pol); }
+function lista(){ return CQ.filter(c=>(pol()?!c.crime:!c.pol)&&(!c.hier||!!G.S.hier)); }
 function conquistas(){ const S=G.S; if(!S||!S.conq) return; lista().forEach(c=>{ if(S.conq[c.id]) return; let ok=false; try{ ok=c.ok(S); }catch(e){} if(ok){ S.conq[c.id]=S.dia; G._x.log('Conquista: '+c.n+'. '+c.d,'evento',{img:'soldado'}); if(G.xp) G.xp(40,'conquista'); const u=UI(); if(u&&u.toast) setTimeout(()=>u.toast('Conquista: '+c.n),1200); } }); }
 G.conquistas=conquistas;
 window.CONQ={html(){ const S=G.S; const L=lista(); const n=L.filter(c=>S.conq[c.id]).length;

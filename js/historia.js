@@ -186,6 +186,7 @@ function chefesDia(){
   S.facs.forEach(F=>{ if(F.id===S.jog||!F.viva) return; const C=S.chefes[F.id]; if(!C) return;
     if(C.caos>0){ C.caos--; if(C.caos<=0&&!C.vivo) sucessao(F.id); return; }
     if(!C.vivo) return;
+    if(G.superior&&G.superior()===F.id) return;
     if(C.furia>0) C.furia--;
     C.rancor=Math.max(0,C.rancor-.5);
     if(F.tipo==='policia'&&J.tipo==='policia') return;
@@ -244,7 +245,7 @@ const ARCO={
 G.ARCO=ARCO;
 G.arco=()=>{ const J=G.jog(); return ARCO[J.tipo==='policia'?'policia':'crime']; };
 const CAPFX={};
-function viz1(){ const S=G.S,J=G.jog(); let best=-1,bp=-1; S.facs.forEach(F=>{ if(F.id===J.id||!F.viva||F.tipo==='policia'||!(S.chefes[F.id]&&S.chefes[F.id].vivo)) return; if(!vizinhos(F.id)) return; const p=G.poderFac(F.id); if(p>bp){bp=p;best=F.id;} }); if(best<0){ S.facs.forEach(F=>{ if(F.id===J.id||!F.viva||F.tipo==='policia'||!(S.chefes[F.id]&&S.chefes[F.id].vivo)) return; const p=G.poderFac(F.id); if(p>bp){bp=p;best=F.id;} }); } return best; }
+function viz1(){ const S=G.S,J=G.jog(); let best=-1,bp=-1; S.facs.forEach(F=>{ if(F.id===J.id||(G.superior&&G.superior()===F.id)||!F.viva||F.tipo==='policia'||!(S.chefes[F.id]&&S.chefes[F.id].vivo)) return; if(!vizinhos(F.id)) return; const p=G.poderFac(F.id); if(p>bp){bp=p;best=F.id;} }); if(best<0){ S.facs.forEach(F=>{ if(F.id===J.id||(G.superior&&G.superior()===F.id)||!F.viva||F.tipo==='policia'||!(S.chefes[F.id]&&S.chefes[F.id].vivo)) return; const p=G.poderFac(F.id); if(p>bp){bp=p;best=F.id;} }); } return best; }
 const CONDS={
  comeco:()=>true,
  recado:()=>G.S.dia>=4&&viz1()>=0,
@@ -286,7 +287,7 @@ function checarArco(){
   if(k>0) log('CAPÍTULO '+(k+1)+' · '+c.tit.toUpperCase()+'. '+c.txt,'capitulo',{img:'barricada'});
   FX[c.id]&&FX[c.id](); G.emit('capitulo',{id:c.id,n:k+1});
 }
-G.checarArco=checarArco;
+G.checarArco=checarArco; G._arcoReg=(id,c,fx)=>{ CONDS[id]=c; FX[id]=fx; };
 
 /* ---------------- ganchos no motor ---------------- */
 G.on('normalizar',S=>{

@@ -106,7 +106,8 @@ G.share=f=>G.popDe(f)/POP_TOTAL;
 
 /* ---------------- novo jogo ---------------- */
 G.novo=function(op){
-  // op: {modo:'zero'|'faccao', tipoZero:'trafico'|'milicia', fac:id, inicio:i, nome, chefe, foto, dif}
+  // op: {modo:'zero'|'faccao'|'hier', tipoZero:'trafico'|'milicia', fac:id, inicio:i, nome, chefe, foto, dif, seed}
+  if(op.seed) G.semente(op.seed);
   const S={v:2,dia:1,dif:op.dif||'normal',jog:-1,facs:[],t:[],rel:{},arrego:{},presos:[],feridos:[],jornal:[],pend:[],fim:null,venceu:false,stats:{inv:0,vit:0,mortos:0,presos:0,apreensoes:0}};
   G.S=S;
   D.FAC.forEach(fd=>{ S.facs.push(novaFac(fd)); });
@@ -135,8 +136,19 @@ G.novo=function(op){
     T[i].v.forEach(j=>{ if(S.t[j].d<0) S.t[j].def=Math.max(2,Math.round(S.t[j].def*.7)); });
     for(let f=0;f<5;f++) setRel(F.id,f, f===4?'guerra':'neutro');
     log('Você assumiu a boca de '+T[i].n+'. Cinco soldados, três vapores e umas pistolas. O resto é com você.','inicio',{t:i});
+  } else if(op.modo==='hier'){
+    const P=S.facs[op.fac]; let i=op.inicio;
+    if(i!=null&&S.t[i].d!==P.id){ S.t[i].d=P.id; equiparInicial(i); }
+    if(i==null){ const ts=G.terrsDe(P.id).filter(j=>T[j].p>=2000&&T[j].p<=15000); i=ts.length?ts[Math.floor(rnd()*ts.length)]:G.terrsDe(P.id)[0]; }
+    const F=novaFac({id:S.facs.length,sigla:P.sigla,nome:P.nome+' · '+(op.chefe||'Frente'),tipo:P.tipo,cor:clarear(P.cor),chefe:op.chefe||'Frente',foto:op.foto||4,caixa:6000});
+    F.ia=false; F.sub=P.id; S.facs.push(F); S.jog=F.id;
+    const t=S.t[i]; t.d=F.id; t.casa=true; t.sol=Math.max(t.sol,6); t.olh=Math.max(1,t.olh);
+    F.ars={pistola380:t.sol,ar15:2,doze:1}; F.eq.radio=t.olh+1; F.eq.granada=2; F.eq.colete=1;
+    for(let f=0;f<S.facs.length-1;f++){ if(f===P.id) setRel(F.id,f,'alianca'); else setRel(F.id,f,G.rel(P.id,f)); }
+    S.hierIni={fac:P.id,i};
+    log('Você é o novo frente do morro em '+T[i].n+'. Quem manda em '+P.nome+' é o chefão. Mostre serviço e suba.','inicio',{t:i});
   } else {
-    S.jog=op.fac; const F=S.facs[op.fac]; F.ia=false;
+    S.jog=op.fac; const F=S.facs[op.fac]; F.ia=false; S.lider=true;
     log('Você está no comando: '+F.nome+'. '+G.terrsDe(F.id).length+' comunidades.','inicio');
   }
   S.facs.forEach(F=>{ if(F.tipo==='policia'){ F.reserva=F.ia?60:40; F.ars.p40=(F.ars.p40||0)+60; F.ars.ia2=(F.ars.ia2||0)+40; F.eq.caveirao=F.ia?2:1; } });
@@ -144,6 +156,7 @@ G.novo=function(op){
   normalizar(S);
   if(!op.preview) salvar(); return S;
 };
+function clarear(c){ const n=parseInt(String(c).slice(1),16); if(isNaN(n)) return '#e8eaee'; const r=n>>16&255,g=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*.45).toString(16).padStart(2,'0'); return '#'+m(r)+m(g)+m(b); }
 function novaFac(fd){ return {id:fd.id,sigla:fd.sigla,nome:fd.nome,tipo:fd.tipo,cor:fd.cor,chefe:fd.chefe,foto:fd.foto,caixa:fd.caixa,ars:{},eq:{granada:0,colete:0,radio:0,drone:0,blindado:0,caveirao:0,helicoptero:0},central:{contador:false,advogado:false,braco:false},resp:10,ia:true,viva:true,esquema:{},invHoje:0,ofertas:{},reserva:0}; }
 function equiparInicial(i){
   const S=G.S,t=S.t[i],ti=T[i],F=S.facs[t.d];

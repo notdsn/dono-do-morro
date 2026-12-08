@@ -19,7 +19,7 @@ const crime=f=>{ const F=G.S.facs[f]; return F&&F.viva!==false&&F.tipo!=='polici
 const L=()=>G.S.esq.L;
 G.esqLista=()=>L().filter(q=>q.viva);
 G.esqEm=i=>G.S&&G.S.esq?L().filter(q=>q.viva&&q.base===i&&q.f===G.S.t[i].d):[];
-function maxDe(f){ const n=G.terrsDe(f).length; return n>=12?3:(n>=5?2:(n>=1?1:0)); }
+function maxDe(f){ const n=G.terrsDe(f).length; const hh=G.S.hier; if(hh&&f===G.S.jog&&!hh.chefao&&!hh.exilio&&hh.rank<1) return 0; return n>=12?3:(n>=5?2:(n>=1?1:0)); }
 G.maxEsq=maxDe;
 function usados(){ return new Set(L().filter(q=>q.viva).map(q=>q.nome)); }
 function qgDe(f){ const C=G.S.chefes&&G.S.chefes[f]; if(C&&C.vivo&&C.qg>=0&&G.S.t[C.qg].d===f) return C.qg; const ts=G.terrsDe(f); return ts.length?ts.sort((a,b)=>T[b].p-T[a].p)[0]:-1; }
@@ -144,7 +144,7 @@ CM.partes.push({
       h+='<div class="sec">Seus esquadrões ('+meus.length+' de '+m+')</div><div class="sub" style="margin-bottom:6px">Bonde de elite com armamento pesado e líder experiente. Ganha fama e XP, os rivais pensam duas vezes antes de atacar onde ele está, mas a polícia e a CORE passam a caçar ele.</div>';
       meus.forEach(q=>h+=cardEsq(q,true));
       if(form) h+=htmlForm(); else if(meus.length<m) h+='<button class="bt amb full" data-cm="fnovo" style="margin-bottom:10px">Formar esquadrão ('+R$(CUSTO)+' e '+HOM+' soldados)</button>';
-      else h+='<div class="sub">Cresça para formar mais: 5 comunidades libera o segundo, 12 libera o terceiro.</div>'; }
+      else h+='<div class="sub">'+(m===0&&G.S.hier?'Como '+esc(G.rankNome())+' você ainda não monta esquadrão. Vire '+esc(G.rankNome(1))+' para formar o seu.':'Cresça para formar mais: 5 comunidades libera o segundo, 12 libera o terceiro.')+'</div>'; }
     const riv=L().filter(q=>q.viva&&q.f!==S.jog).sort((a,b)=>b.fama-a.fama);
     h+='<div class="sec">'+(J.tipo==='policia'?'Esquadrões das facções':'Esquadrões rivais')+'</div>'; if(!riv.length) h+='<div class="sub">Nenhum esquadrão conhecido.</div>';
     riv.forEach(q=>h+=cardEsq(q,false));

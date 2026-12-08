@@ -22,7 +22,7 @@ const HAB={
 const P={}; window.PERFIL=P;
 const ehPol=()=>G.jog().tipo==='policia';
 function tipo(){ const J=G.jog(); return J.tipo==='policia'?'policia':(J.tipo==='milicia'?'milicia':'trafico'); }
-function titulo(n){ const L=TIT[tipo()]; let t=L[0][1]; L.forEach(x=>{ if(n>=x[0]) t=x[1]; }); return t; }
+function titulo(n){ if(G.tituloPerso){ const x=G.tituloPerso(n); if(x) return x; } const L=TIT[tipo()]; let t=L[0][1]; L.forEach(x=>{ if(n>=x[0]) t=x[1]; }); return t; }
 P.titulo=titulo;
 P.rotulo=()=>{ const s=G.S.perso; return 'Nv '+s.nivel+' · '+titulo(s.nivel); };
 const h=k=>{ const S=G.S; return S&&S.perso?S.perso.hab[k]||0:0; };

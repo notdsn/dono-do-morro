@@ -56,40 +56,46 @@ function novoJogo(){
   $('novo').classList.remove('oculto'); passo1();
 }
 function passo1(){
-  G.novo({modo:'faccao',fac:0,preview:true}); // só para ler o mapa inicial das facções
+  if(!op.seed) op.seed=1+Math.floor(Math.random()*1e9);
+  G.novo({modo:'faccao',fac:0,preview:true,seed:op.seed}); // só para ler o mapa inicial das facções (mesma semente do jogo)
   const fs=D.FAC;
   const cont=f=>G.terrsDe(f).length;
   let h='<h1>Novo jogo</h1><div class="mu" style="margin-bottom:12px">Como você entra nessa?</div>';
   h+='<div class="sec">Começar de baixo</div>';
   h+=opc('zero:trafico','img/obj/soldado.webp','Do zero no tráfico','Uma boca pequena numa comunidade independente. Cresça invadindo, sem chamar a polícia.');
   h+=opc('zero:milicia','img/obj/blindado.webp','Do zero na milícia','Cobra taxa em vez de vender. Esquenta menos e o arrego sai mais barato.');
-  h+='<div class="sec">Assumir quem já manda</div>';
+  h+='<div class="sec">Entrar numa facção</div>';
+  fs.filter(f=>f.tipo!=='policia').forEach(f=>{ h+=opc('hier:'+f.id,foto(f.foto),f.nome+(f.tipo==='milicia'?': encarregado de área':': frente do morro'),'Comece mandando em uma '+(f.tipo==='milicia'?'área':'favela')+' e respondendo ao chefão. Pague a caixinha, cumpra as ordens e suba na hierarquia.'); });
+  h+='<div class="sec">Já como chefão (modo livre)</div>';
   fs.forEach(f=>{ h+=opc('fac:'+f.id,foto(f.foto),f.nome,(f.tipo==='policia'?'Polícia: faça operações, instale UPPs e decida se aceita arrego. ':f.tipo==='milicia'?'Milícia. ':'Facção do tráfico. ')+cont(f.id)+' comunidades no início.'); });
   h+='<div class="sec">Dificuldade</div><div class="seg" id="segDif"><button data-v="facil">Fácil</button><button data-v="normal">Normal</button><button data-v="dificil">Difícil</button></div>';
   h+='<div style="display:flex;gap:8px;margin-top:16px"><button class="bt" id="nVoltar">Voltar</button><button class="bt pri" style="flex:1" id="nSeguir">Seguir</button></div>';
   $('novoCorpo').innerHTML=h;
-  const marcar=()=>{ document.querySelectorAll('#novoCorpo .opc').forEach(b=>b.classList.toggle('on',b.dataset.k===(op.modo==='zero'?'zero:'+op.tipoZero:'fac:'+op.fac))); document.querySelectorAll('#segDif button').forEach(b=>b.classList.toggle('on',b.dataset.v===op.dif)); };
-  document.querySelectorAll('#novoCorpo .opc').forEach(b=>b.onclick=()=>{ const [a,v]=b.dataset.k.split(':'); if(a==='zero'){op.modo='zero';op.tipoZero=v;} else {op.modo='faccao';op.fac=+v;} som('clique'); marcar(); });
+  const marcar=()=>{ document.querySelectorAll('#novoCorpo .opc').forEach(b=>b.classList.toggle('on',b.dataset.k===(op.modo==='zero'?'zero:'+op.tipoZero:(op.modo==='hier'?'hier:':'fac:')+op.fac))); document.querySelectorAll('#segDif button').forEach(b=>b.classList.toggle('on',b.dataset.v===op.dif)); };
+  document.querySelectorAll('#novoCorpo .opc').forEach(b=>b.onclick=()=>{ const [a,v]=b.dataset.k.split(':'); if(a==='zero'){op.modo='zero';op.tipoZero=v;} else if(a==='hier'){op.modo='hier';op.fac=+v;} else {op.modo='faccao';op.fac=+v;} som('clique'); marcar(); });
   document.querySelectorAll('#segDif button').forEach(b=>b.onclick=()=>{op.dif=b.dataset.v;marcar();});
   marcar();
   $('nVoltar').onclick=()=>{ $('novo').classList.add('oculto'); G.S=null; };
-  $('nSeguir').onclick=()=>{ if(op.modo==='zero') passo2(); else { G.novo(op); $('novo').classList.add('oculto'); entrar(); } };
+  $('nSeguir').onclick=()=>{ if(op.modo==='zero'||op.modo==='hier') passo2(); else { G.novo(op); $('novo').classList.add('oculto'); entrar(); } };
 }
 function opc(k,img,t,s){ return '<button class="opc" data-k="'+k+'"><img src="'+img+'" alt=""><span><b>'+esc(t)+'</b><small>'+esc(s)+'</small></span></button>'; }
 function passo2(){
-  let h='<h1>Seu nome no crime</h1><div class="mu">Quem vai comandar?</div><div class="sec">Chefe</div><div class="fotos">';
+  const hiM=op.modo==='hier'; let h='<h1>Seu nome no crime</h1><div class="mu">'+(hiM?'Quem vai ser o novo frente?':'Quem vai comandar?')+'</div><div class="sec">'+(hiM?'Rosto':'Chefe')+'</div><div class="fotos">';
   for(let n=1;n<=10;n++) h+='<button data-n="'+n+'"><img src="'+foto(n)+'" alt="Chefe '+n+'"></button>';
-  h+='</div><div class="sec">Apelido do chefe</div><input class="campo" id="inChefe" maxlength="18" value="'+esc(op.chefe)+'">';
-  h+='<div class="sec">Nome da '+(op.tipoZero==='milicia'?'milícia':'facção')+'</div><input class="campo" id="inNome" maxlength="24" value="'+esc(op.nome)+'">';
-  h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="bt" id="nVoltar">Voltar</button><button class="bt pri" style="flex:1" id="nSeguir">Escolher a comunidade</button></div>';
+  h+='</div><div class="sec">'+(hiM?'Apelido':'Apelido do chefe')+'</div><input class="campo" id="inChefe" maxlength="18" value="'+esc(op.chefe)+'">';
+  const hi=op.modo==='hier';
+  if(!hi) h+='<div class="sec">Nome da '+(op.tipoZero==='milicia'?'milícia':'facção')+'</div><input class="campo" id="inNome" maxlength="24" value="'+esc(op.nome)+'">';
+  else h+='<div class="sub" style="margin-top:8px">Você entra em '+esc(D.FAC[op.fac].nome)+' como '+(D.FAC[op.fac].tipo==='milicia'?'encarregado de uma área':'frente de um morro')+'. Quem manda é o chefão.</div>';
+  h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="bt" id="nVoltar">Voltar</button><button class="bt pri" style="flex:1" id="nSeguir">'+(hi?'Escolher a favela':'Escolher a comunidade')+'</button></div>';
   $('novoCorpo').innerHTML=h;
   const mf=()=>document.querySelectorAll('.fotos button').forEach(b=>b.classList.toggle('on',+b.dataset.n===op.foto));
   document.querySelectorAll('.fotos button').forEach(b=>b.onclick=()=>{op.foto=+b.dataset.n; op.chefe=D.CHEFES_NOMES[op.foto-1]; $('inChefe').value=op.chefe; mf();}); mf();
   $('nVoltar').onclick=passo1;
-  $('nSeguir').onclick=()=>{ op.chefe=$('inChefe').value.trim()||'Chefe'; op.nome=$('inNome').value.trim()||'Tropa do Morro'; passo3(); };
+  $('nSeguir').onclick=()=>{ op.chefe=$('inChefe').value.trim()||'Chefe'; op.nome=$('inNome')?($('inNome').value.trim()||'Tropa do Morro'):op.nome; passo3(); };
 }
 function candidatosInicio(){
   const S=G.S; const mil=op.tipoZero==='milicia';
+  if(op.modo==='hier'){ const C=S.chefes&&S.chefes[op.fac]; const qg=C?C.qg:-1; return G.terrsDe(op.fac).filter(i=>i!==qg&&T[i].p>=1500&&T[i].p<=16000).sort((a,b)=>T[b].p-T[a].p); }
   return T.map((t,i)=>i).filter(i=>S.t[i].d<0&&T[i].p>=2000&&T[i].p<=9000&&(!mil||['Zona Oeste','Jacarepaguá e Barra','Baixada'].includes(T[i].z))).sort((a,b)=>T[b].p-T[a].p);
 }
 function passo3(){
@@ -124,7 +130,7 @@ function boasVindas(){
     ops:[{t:'Bora',cls:'pri',fn:()=>{}}]});
 }
 function montarNav(){
-  const L=[['mapa','Mapa'],['bocas',ehPol()?'Bases':(ehMil()?'Áreas':'Bocas')],['tropa',ehPol()?'Efetivo':'Tropa'],['comando','Comando'],['arsenal','Arsenal'],['diplo',ehPol()?'Arrego':'Acordos'],['jornal','Jornal']];
+  const L=[['mapa','Mapa'],['bocas',ehPol()?'Bases':(ehMil()?'Áreas':'Bocas')],['tropa',ehPol()?'Efetivo':'Tropa'],['comando',window.HIER&&HIER.aba()?'Facção':'Comando'],['arsenal','Arsenal'],['diplo',ehPol()?'Arrego':'Acordos'],['jornal','Jornal']];
   $('nav').innerHTML=L.map(([k,t])=>'<button data-k="'+k+'" class="'+(k===aba?'on':'')+'">'+ic(k)+'<span>'+t+'</span></button>').join('');
   $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{ som('clique'); abrirAba(b.dataset.k); });
   $('btMenu').innerHTML=ic('menu'); $('btMenu').onclick=menu;
@@ -142,7 +148,7 @@ function abrirAba(k){
   botoesDia();
   if(k==='mapa'){ $('painel').classList.add('oculto'); return; }
   $('painel').classList.remove('oculto');
-  const tit={bocas:ehPol()?'Bases e UPPs':(ehMil()?'Áreas e cobrança':'Bocas e negócios'),tropa:ehPol()?'Efetivo':'Tropa e equipe',arsenal:'Arsenal',comando:ehPol()?'Comando de operações':'Comando e esquadrões',diplo:ehPol()?'Arrego e corregedoria':'Acordos e arrego',jornal:'Jornal'}[k];
+  const tit={bocas:ehPol()?'Bases e UPPs':(ehMil()?'Áreas e cobrança':'Bocas e negócios'),tropa:ehPol()?'Efetivo':'Tropa e equipe',arsenal:'Arsenal',comando:ehPol()?'Comando de operações':(window.HIER&&HIER.aba()?'Facção e esquadrões':'Comando e esquadrões'),diplo:ehPol()?'Arrego e corregedoria':'Acordos e arrego',jornal:'Jornal'}[k];
   $('pTit').textContent=tit; renderAba();
 }
 function renderAba(){ const c=$('pCorpo'); if(aba==='bocas') c.innerHTML=htmlBocas(); else if(aba==='tropa') c.innerHTML=htmlTropa(); else if(aba==='arsenal') c.innerHTML=htmlArsenal(); else if(aba==='diplo') c.innerHTML=htmlDiplo(); else if(aba==='jornal') c.innerHTML=htmlJornal(60); else if(aba==='comando'){ if(window.COMANDO){ c.innerHTML=COMANDO.html(); COMANDO.ligar(c,renderAba); } else c.innerHTML=''; }
@@ -380,10 +386,10 @@ function htmlDiplo(){
     const k=(S.corrup&&S.corrup.policia)||0; if(k) h+='<div class="sub" style="margin-top:6px">Esquemas de invasão feitos: '+k+' · escândalos: '+((S.corrup&&S.corrup.escandalos)||0)+'</div>';
     return h;
   }
-  h+='<div class="sec">Facções</div>';
-  S.facs.filter(o=>o.id!==F.id&&o.viva&&o.tipo!=='policia').forEach(o=>{ const r=G.rel(F.id,o.id); const dias=(S.rel[[F.id,o.id].sort((a,b)=>a-b).join('-')]||{}).dias;
+  const hd=G.hierDiplo?G.hierDiplo():null; if(hd!=null) h+=hd; if(hd==null||G.S.hier.rank>=2){ if(hd==null) h+='<div class="sec">Facções</div>';
+  S.facs.filter(o=>o.id!==F.id&&o.viva&&o.tipo!=='policia'&&!(G.superior&&o.id===G.superior())).forEach(o=>{ const r=G.rel(F.id,o.id); const dias=(S.rel[[F.id,o.id].sort((a,b)=>a-b).join('-')]||{}).dias;
     const Cf=G.S.chefes&&G.S.chefes[o.id]; h+='<div class="card"><div class="lin"><img class="foto" style="--fc:'+o.cor+'" src="'+foto(Cf?Cf.foto:o.foto)+'"><div class="grow"><div class="nm">'+esc(o.nome)+'</div><div class="sub">'+esc(Cf?Cf.nome:o.chefe)+' · '+G.terrsDe(o.id).length+' comunidades · '+G.soldadosFac(o.id)+' soldados</div><div class="sub"><b class="'+(r==='guerra'?'r':(r==='alianca'?'g':'a'))+'">'+relTxt(r)+'</b>'+(r==='tregua'&&dias?' · '+dias+' dias':'')+'</div>'+chefeLinha(o.id)+'</div></div><div class="acoes">'+
-      (r!=='alianca'?'<button class="bt sm" data-act="propor" data-f="'+o.id+'">'+(r==='tregua'?'Propor aliança':'Propor trégua')+'</button>':'')+(r!=='guerra'?'<button class="bt sm" data-act="guerra" data-f="'+o.id+'">Declarar guerra</button>':'')+'</div></div>'; });
+      (r!=='alianca'?'<button class="bt sm" data-act="propor" data-f="'+o.id+'">'+(r==='tregua'?'Propor aliança':'Propor trégua')+'</button>':'')+(r!=='guerra'?'<button class="bt sm" data-act="guerra" data-f="'+o.id+'">Declarar guerra</button>':'')+'</div></div>'; }); }
   h+='<div class="sec">Arrego com a polícia</div><div class="sub" style="margin-bottom:6px">O arrego vale 7 dias para todas as suas comunidades na área do batalhão e corta muito a chance de operação.</div>';
   const bats=[...new Set(G.terrsDe(F.id).map(i=>T[i].b))];
   if(!bats.length) h+='<div class="card sub">Nenhum batalhão.</div>';
@@ -483,7 +489,7 @@ function resumoDia(dia,perdidas){
   modal({img:perdidas.length?'img/obj/barricada.webp':'img/fundo.webp',tit:'Dia '+dia+' · '+dataDo(dia),corpo:c,ops:[{t:'Seguir',cls:'pri',fn:()=>{ if(S.fim) fimDeJogo(); else if(S.vitoriaNova){ S.vitoriaNova=false; G.salvar(); vitoria(); } }}]});
 }
 function vitoria(){ if(window.RAPIDO&&G.S.rapido) return RAPIDO.vitoria(); som('vitoria'); const F=J(); modal({img:'img/fundo.webp',tit:G.patente(F.id),corpo:'<p>'+esc(F.chefe)+' e '+esc(F.nome)+' mandam em '+(G.share(F.id)*100).toFixed(0)+'% das comunidades do mapa. A cidade é sua.</p><p class="sub">Você pode continuar jogando.</p>',ops:[{t:'Continuar',cls:'pri',fn:()=>{}}]}); }
-function fimDeJogo(){ pararAuto(); if(window.RAPIDO&&G.S.rapido) return RAPIDO.fim(); modal({img:'img/obj/bope.webp',tit:'Fim da linha',corpo:'<p>Você perdeu sua última comunidade no dia '+G.S.dia+'.</p>',ops:[{t:'Novo jogo',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }}],fixo:true}); }
+function fimDeJogo(){ pararAuto(); if(window.RAPIDO&&G.S.rapido) return RAPIDO.fim(); modal({img:'img/obj/bope.webp',tit:'Fim da linha',corpo:'<p>'+(G.S.fim==='cobrado'?'A facção veio te cobrar no dia '+G.S.dia+'. Quem deve, paga.':'Você perdeu sua última comunidade no dia '+G.S.dia+'.')+'</p>',ops:[{t:'Novo jogo',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }}],fixo:true}); }
 function alternarAuto(){ if(auto) return pararAuto(); if(G.S.fim) return; auto=setInterval(()=>{ if(!$('modal').classList.contains('oculto')) return; if(G.S.pend.length||G.S.fim){ pararAuto(); passarDia(); return; } passarDia(); },900); $('btAuto').classList.add('on'); $('btAuto').innerHTML=ic('pause'); toast('Passando os dias sozinho. Para quando a polícia subir. Toque de novo para parar.'); }
 function pararAuto(){ if(auto){ clearInterval(auto); auto=null; } $('btAuto').classList.remove('on'); $('btAuto').innerHTML=ic('ff'); }
 /* ---------------- modal ---------------- */
