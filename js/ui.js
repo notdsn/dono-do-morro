@@ -147,7 +147,7 @@ function abrirAba(k){
 function renderAba(){ const c=$('pCorpo'); if(aba==='bocas') c.innerHTML=htmlBocas(); else if(aba==='tropa') c.innerHTML=htmlTropa(); else if(aba==='arsenal') c.innerHTML=htmlArsenal(); else if(aba==='diplo') c.innerHTML=htmlDiplo(); else if(aba==='jornal') c.innerHTML=htmlJornal(60);
   c.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>acao(b.dataset.act,b.dataset)); }
 function atualizarHud(){
-  const S=G.S,F=J(); if(window.FONE) FONE.badge();
+  const S=G.S,F=J(); if(window.FONE) FONE.badge(); if(window.EVUI){ EVUI.banner(); EVUI.badge(); }
   $('hudFoto').src=foto(F.foto); $('hudChefe').style.setProperty('--fc',F.cor);
   $('hudNome').textContent=F.chefe+' · '+F.nome; $('hudPat').textContent=window.PERFIL&&S.perso?PERFIL.rotulo():G.patente(F.id); $('hudChefe').classList.toggle('pontos',!!(S.perso&&S.perso.pontos>0));
   $('hudDia').textContent='Dia '+S.dia; $('hudData').textContent=dataDo(S.dia);

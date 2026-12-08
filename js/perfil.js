@@ -60,6 +60,7 @@ G.on('diplomacia',d=>{ if(d.f===G.S.jog&&d.aceito) P.xp(15,'acordo'); });
 G.on('diaNovo',()=>{ const J=G.jog(); P.xp(5+Math.max(0,Math.min(20,(J.saldoDia||0)/2000)),'dia'); });
 // tela
 window.PEND=window.PEND||{};
+const PEND=window.PEND;
 PEND.nivel=function(p,depois){ som('vitoria');
   UI.modal({img:'img/chefes2/c'+G.jog().foto+'.webp',tit:'Novo título',corpo:'<div class="pf-novo"><small>Nível '+p.n+'</small><b>'+esc(p.tit)+'</b><p>De '+esc(p.ant)+' para '+esc(p.tit)+'. O nome corre nas comunidades e os chefes rivais já sabem quem você é.</p><p class="sub">Você tem '+G.S.perso.pontos+' ponto(s) de habilidade para gastar no Perfil.</p></div>',
     ops:[{t:'Abrir o Perfil',cls:'pri',fn:()=>{ depois(); setTimeout(()=>P.abrir(),50); }},{t:'Continuar',fn:depois}],fixo:true}); };
