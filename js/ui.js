@@ -349,6 +349,7 @@ function passarDia(){
 }
 function processarPendentes(fim){
   const S=G.S; const p=S.pend[0]; if(!p){ M.atualizar(); atualizarHud(); fim(); return; }
+  if(auto&&p.tipo==='evento'){ G.resolverPendente(p.ops.length-1); return processarPendentes(fim); }
   pararAuto();
   if(p.tipo==='operacao'){
     som('sirene'); M.focar(p.t,13); M.efeito(p.t,'operacao');
@@ -382,7 +383,7 @@ function resumoDia(dia,perdidas){
 }
 function vitoria(){ som('vitoria'); const F=J(); modal({img:'img/fundo.webp',tit:G.patente(F.id),corpo:'<p>'+esc(F.chefe)+' e '+esc(F.nome)+' mandam em '+(G.share(F.id)*100).toFixed(0)+'% das comunidades do mapa. A cidade é sua.</p><p class="sub">Você pode continuar jogando.</p>',ops:[{t:'Continuar',cls:'pri',fn:()=>{}}]}); }
 function fimDeJogo(){ pararAuto(); modal({img:'img/obj/bope.webp',tit:'Fim da linha',corpo:'<p>Você perdeu sua última comunidade no dia '+G.S.dia+'.</p>',ops:[{t:'Novo jogo',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }}],fixo:true}); }
-function alternarAuto(){ if(auto) return pararAuto(); if(G.S.fim) return; auto=setInterval(()=>{ if(!$('modal').classList.contains('oculto')) return; if(G.S.pend.length||G.S.fim){ pararAuto(); passarDia(); return; } passarDia(); },900); $('btAuto').classList.add('on'); $('btAuto').innerHTML=ic('pause'); toast('Passando os dias sozinho. Toque de novo para parar.'); }
+function alternarAuto(){ if(auto) return pararAuto(); if(G.S.fim) return; auto=setInterval(()=>{ if(!$('modal').classList.contains('oculto')) return; if(G.S.pend.length||G.S.fim){ pararAuto(); passarDia(); return; } passarDia(); },900); $('btAuto').classList.add('on'); $('btAuto').innerHTML=ic('pause'); toast('Passando os dias sozinho. Para quando a polícia subir. Toque de novo para parar.'); }
 function pararAuto(){ if(auto){ clearInterval(auto); auto=null; } $('btAuto').classList.remove('on'); $('btAuto').innerHTML=ic('ff'); }
 /* ---------------- modal ---------------- */
 function modal(o){
