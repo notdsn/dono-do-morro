@@ -1,6 +1,6 @@
 # Dono do Morro (v2)
 
-Jogo de estratégia para celular (PWA) no mapa real do Rio de Janeiro. Você começa com uma boca numa comunidade independente. Daí monta a tropa, paga o arrego dos batalhões e cresça até virar Rei do Rio. Também dá para assumir uma facção, a milícia ou a polícia.
+Jogo de estratégia para celular (PWA) no mapa real do Rio de Janeiro. Você começa com uma boca numa comunidade independente. Daí monta a tropa, paga o arrego dos batalhões e cresce até virar Rei do Rio. Também dá para assumir uma facção, a milícia ou a polícia.
 
 Jogar: https://notdsn.github.io/dono-do-morro/
 Versão antiga (v1, estilo WAR): https://notdsn.github.io/dono-do-morro/v1/
