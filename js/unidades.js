@@ -82,7 +82,7 @@ G.uniIA=function(i,bope,polId){ const S=G.S; if(!S.uni||polId===S.jog) return nu
   if(bope){ if(usa('bope')) out.bope=true; else mult*=.75; }
   const alvoQG=S.t[i].qg||(G.esqEm&&G.esqEm(i).length); if(alvoQG&&X.rnd()<.6&&usa('core')){ mult+=.2; out.core=true; }
   if(X.rnd()<.25&&usa('gam')) mult+=.15;
-  out.mult=mult; return nomes.length?out:(bope?{nomes:[],mult:.75}:null); };
+  out.mult=mult; out.t=i; G._ultUni=out; return nomes.length?out:(bope?{nomes:[],mult:.75}:null); };
 /* recrutar e treinar */
 G.recrutarUni=function(k){ const S=G.S,J=G.jog(),u=U(k),d=UN[k]; const q=k==='gam'?1:4; if(u.ef+q>d.max) return {ok:false,msg:'Efetivo máximo.'};
   const c=(k==='gam'?30000:q*(k==='bope'?1800:k==='core'?1500:900)); if(J.caixa<c) return {ok:false,msg:'Verba insuficiente: '+R$(c)+'.'}; J.caixa-=c; u.ef+=q; u.moral=clamp(u.moral-2,10,100); return {ok:true,c,q}; };
@@ -154,5 +154,5 @@ CM.ligar=function(c,refazer){ c.querySelectorAll('[data-cm]').forEach(b=>b.oncli
     if(a==='rec') r=G.recrutarUni(k); else if(a==='tre') r=G.treinarUni(k); else if(a==='formar') r=G.formar(G.S.jog,10); else if(a==='inv') r=G.investigar(+b.dataset.i);
     else { for(const p of CM.partes){ if(p.acao&&p.acao(a,b.dataset,refazer)) return; } }
     if(r){ if(r.ok){ som('dinheiro'); UI().toast(a==='inv'?'Investigação feita. Veja no celular.':'Feito.'); } else UI().toast(r.msg||'Não deu.'); }
-    X.salvar(); refazer(); }); };
+    X.salvar(); refazer(); }); CM.partes.forEach(p=>p.ligar&&p.ligar(c,refazer)); };
 })();
