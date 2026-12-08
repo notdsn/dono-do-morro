@@ -133,7 +133,7 @@ function montarNav(){
   $('zMais').onclick=()=>M.zoom(1); $('zMenos').onclick=()=>M.zoom(-1);
   $('btDia').innerHTML=ic('play')+'<span>Passar o dia</span>'; $('btDia').onclick=()=>{ som('destravar'); passarDia(); };
   $('btAuto').innerHTML=ic('ff'); $('btAuto').onclick=alternarAuto;
-  $('hudChefe').onclick=()=>abrirAba('tropa');
+  $('hudChefe').onclick=()=>{ if(window.PERFIL) PERFIL.abrir(); else abrirAba('tropa'); };
 }
 function abrirAba(k){
   aba=k; fecharFicha();
@@ -149,7 +149,7 @@ function renderAba(){ const c=$('pCorpo'); if(aba==='bocas') c.innerHTML=htmlBoc
 function atualizarHud(){
   const S=G.S,F=J(); if(window.FONE) FONE.badge();
   $('hudFoto').src=foto(F.foto); $('hudChefe').style.setProperty('--fc',F.cor);
-  $('hudNome').textContent=F.chefe+' · '+F.nome; $('hudPat').textContent=G.patente(F.id);
+  $('hudNome').textContent=F.chefe+' · '+F.nome; $('hudPat').textContent=window.PERFIL&&S.perso?PERFIL.rotulo():G.patente(F.id); $('hudChefe').classList.toggle('pontos',!!(S.perso&&S.perso.pontos>0));
   $('hudDia').textContent='Dia '+S.dia; $('hudData').textContent=dataDo(S.dia);
   $('hudCaixa').textContent=R$(F.caixa); const sd=F.saldoDia||0; $('hudSaldo').innerHTML=S.dia>1?('<span class="'+(sd>=0?'g':'r')+'">'+(sd>=0?'+':'')+fmt(sd)+'</span> ontem'):'caixa';
   $('hudTropa').textContent=G.soldadosFac(F.id); $('hudTropaS').textContent=ehPol()?'policiais':'tropa';
@@ -265,7 +265,7 @@ function mostrarResultado(res){
   c+='<div class="placar"><div><b>Sua tropa</b><small>'+pl(res.perdasA.m,'morto','mortos')+' · '+pl(res.perdasA.f,'ferido','feridos')+''+(res.perdasA.p?' · '+pl(res.perdasA.p,'preso','presos')+'':'')+'</small></div><div><b>'+esc(res.def<0?'Bonde local':G.S.facs[res.def].sigla==='EU'?'Você':G.S.facs[res.def].sigla)+'</b><small>'+pl(res.perdasD.m,'morto','mortos')+' · '+pl(res.perdasD.f,'ferido','feridos')+''+(res.perdasD.p?' · '+pl(res.perdasD.p,'preso','presos')+'':'')+'</small></div></div>';
   if(pol&&res.apreendidas&&res.apreendidas.length) c+='<p><b>Apreensão:</b> '+esc(G.textoArmas(res.apreendidas))+'. <span class="sub">Foram para o arsenal da PM (aba Arsenal, Apreendidas) e podem ser usadas nas próximas operações.'+(res.grat?' Gratificação: '+R$(res.grat)+'.':'')+'</span></p>';
   else if(res.armasPegas) c+='<p>'+(pol?res.armasPegas+' armas apreendidas.':'Vocês pegaram '+res.armasPegas+' armas'+(res.dinheiro?' e '+R$(res.dinheiro)+' do caixa deles':'')+'.')+'</p>';
-  const ops=[{t:'Ok',cls:res.venceu?'pri':'',fn:()=>{ if(G.S.pend.some(p=>p.tipo==='queda')) return processarPendentes(()=>{ if(window.FONE) FONE.avisarNovas(); }); if(res.venceu&&!pol){ M.focar(i,14); abrirFicha(i); } if(window.FONE) FONE.avisarNovas(); }}];
+  const ops=[{t:'Ok',cls:res.venceu?'pri':'',fn:()=>{ if(G.S.pend.some(p=>p.tipo==='queda'||(window.PEND&&PEND[p.tipo]))) return processarPendentes(()=>{ if(window.FONE) FONE.avisarNovas(); }); if(res.venceu&&!pol){ M.focar(i,14); abrirFicha(i); } if(window.FONE) FONE.avisarNovas(); }}];
   if(pol&&res.venceu&&res.podeOcupar&&G.S.t[i].d!==F.id) ops.unshift({t:'Instalar UPP aqui',cls:'amb',fn:()=>{ const r=G.ocupar(i,F.id,Math.min(F.reserva,8+Math.round(T[i].p/4000))); if(!r.ok) toast(r.msg); else if(r.apreendidas&&r.apreendidas.length) toast('UPP instalada. Apreensão: '+G.textoArmas(r.apreendidas)); G.salvar(); M.atualizar(); atualizarHud(); }});
   modal({img:res.venceu?(pol?'img/obj/bope.webp':'img/obj/soldado.webp'):'img/obj/barricada.webp',tit,corpo:c,ops});
 }
@@ -418,7 +418,7 @@ function processarPendentes(fim){
            {t:'Pagar na hora ('+R$(p.custo)+')',cls:'amb',fn:()=>{ const r=G.resolverPendente('pagar'); if(r&&r.pago){ som('dinheiro'); toast('Pago. A viatura foi embora.'); processarPendentes(fim); } else { som('tiroteio',1.5); setTimeout(()=>mostrarOperacao(r,()=>processarPendentes(fim)),700); } }}],fixo:true});
   } else if(p.tipo==='ofertaApoio'){
     const S2=G.S, F=S2.facs[p.pagador], dono=S2.t[p.alvo].d; const k=((S2.corrup&&S2.corrup.policia)||0)+1;
-    const risco=Math.round(Math.min(.6,.06+.07*(k-1))*100);
+    const risco=Math.round(Math.min(.6,.06+.07*(k-1))*G.mod('risco',G.S.jog)*100);
     modal({img:'img/obj/dinheiro.webp',tit:'Proposta de '+F.nome,
       corpo:'<div class="lin"><img class="foto" style="--fc:'+F.cor+'" src="'+foto(F.foto)+'"><div class="grow"><b>'+esc(F.chefe)+'</b><div class="sub">'+esc(F.nome)+'</div></div></div>'+
         '<p>'+esc(F.nome)+' oferece <b class="a">'+R$(p.preco)+'</b> para a PM entrar antes em <b>'+esc(T[p.alvo].n)+'</b> ('+esc(dono<0?'independente':S2.facs[dono].nome)+') e enfraquecer a defesa. Depois eles invadem.</p>'+
@@ -430,6 +430,8 @@ function processarPendentes(fim){
       corpo:'<p>O governo mandou armas e equipamento para a PM.'+(p.cortado?' <span class="r">O pacote veio cortado por causa das denúncias de corrupção.</span>':'')+'</p><div class="grade">'+
         p.itens.map(it=>'<div class="arma"><img src="'+it.img+'" alt=""><div class="in"><b>'+esc(it.nome)+'</b><div class="q a">'+it.q+'</div></div></div>').join('')+'</div><p class="sub" style="margin-top:8px">O tamanho do pacote depende do desempenho: apreensões e UPPs, menos escândalos.</p>',
       ops:[{t:'Receber',cls:'pri',fn:()=>{ G.resolverPendente(0); processarPendentes(fim); }}],fixo:true});
+  } else if(window.PEND&&PEND[p.tipo]){
+    S.pend.shift(); PEND[p.tipo](p,()=>processarPendentes(fim));
   } else if(p.tipo==='queda'){
     S.pend.shift(); mostrarQueda(p,()=>processarPendentes(fim));
   } else if(p.tipo==='evento'){

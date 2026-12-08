@@ -264,3 +264,37 @@ input[type=range]{width:100%;accent-color:var(--red2);height:30px}
 .cb-ops button.amb{border-color:#d6a12b}
 .cb-ops button.rec{grid-column:1/-1;background:#121417}
 .cb-ops button{display:block;width:100%}
+/* v3: perfil */
+#perfil{position:fixed;inset:0;z-index:870;background:var(--bg,#0a0b0d);display:flex;flex-direction:column}
+#perfil header{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--st) + 10px) 14px 8px;border-bottom:1px solid var(--ln,#2a2d33)}
+#perfil header h2{margin:0;font:700 22px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+#perfil .corpo{flex:1;overflow:auto;padding:12px 14px calc(20px + var(--sb))}
+.pf-top{display:flex;gap:14px;align-items:center}
+.pf-top b{display:block;font:700 22px Oswald,sans-serif;text-transform:uppercase;line-height:1.1}
+.pf-top small{display:block;color:#a9a59b;font-size:12.5px}
+.pf-tit{display:inline-block;margin:6px 0 4px;background:#3b2a0c;color:#f1c25b;border:1px solid #d6a12b;border-radius:6px;font:700 13px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:3px 9px}
+.pf-foto{position:relative;padding:0;border:0;background:none;flex:none}
+.pf-foto img{width:104px;height:104px;border-radius:12px;object-fit:cover;border:3px solid var(--fc)}
+.pf-foto span{position:absolute;left:0;right:0;bottom:0;background:#000b;font-size:11px;font-weight:700;padding:3px 0;border-radius:0 0 12px 12px;color:#eee}
+.pf-xp{margin-top:14px;background:#15171b;border:1px solid #2c3037;border-radius:12px;padding:10px 12px}
+.pf-xp .lin{display:flex;justify-content:space-between;align-items:baseline}
+.pf-xp b{font:700 17px Oswald,sans-serif}
+.pf-xp small{color:#a9a59b;font-size:12px;line-height:1.4}
+.pf-xp .barra{height:10px;background:#2a2d33;border-radius:5px;overflow:hidden;margin:6px 0}
+.pf-xp .barra i{display:block;height:100%;background:linear-gradient(90deg,#d6a12b,#f5d06b)}
+.pf-pts{background:#d4392b;color:#fff;border-radius:9px;padding:1px 8px;font-size:11px;margin-left:6px;letter-spacing:0}
+.pf-hab{background:#15171b;border:1px solid #2c3037;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.pf-hab b{display:block;font:700 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.pf-hab small{display:block;color:#bdb9ae;font-size:12.5px}
+.pf-pips{display:flex;gap:5px;align-items:center;margin:7px 0 4px}
+.pf-pips i{width:30px;height:8px;border-radius:4px;background:#2a2d33}
+.pf-pips i.on{background:#d6a12b}
+.pf-pips span{font-size:11.5px;color:#a9a59b;margin-left:4px}
+.pf-fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pf-fotos button{padding:0;border:2px solid transparent;border-radius:10px;background:none;overflow:hidden}
+.pf-fotos button.on{border-color:#d6a12b}
+.pf-fotos img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.pf-novo{text-align:center}
+.pf-novo small{color:#a9a59b;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.pf-novo b{display:block;font:700 30px Oswald,sans-serif;text-transform:uppercase;color:#f1c25b;margin:2px 0 8px}
+.hud-chefe.pontos img{box-shadow:0 0 0 2px #d6a12b,0 0 12px #d6a12b}

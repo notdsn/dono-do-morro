@@ -328,7 +328,7 @@ G.passarDia=function(){
   // economia
   S.facs.forEach(F=>{ if(!F.viva) return; let rec=0;
     S.t.forEach((t,i)=>{ if(t.d===F.id){ rec+=G.receitaTerr(i); } });
-    if(F.tipo==='policia'){ rec+=G.verbaPolicia(F.id); for(const k in F.esquema){ if(S.facs[k]&&S.facs[k].viva) rec+=F.esquema[k]; } }
+    if(F.tipo==='policia'){ rec+=G.verbaPolicia(F.id)*G.mod('verba',F.id); for(const k in F.esquema){ if(S.facs[k]&&S.facs[k].viva) rec+=F.esquema[k]*G.mod('arregoRec',F.id); } }
     if(F.tributo!=null&&G.rel(F.id,F.tributo)==='alianca'){ const tr=Math.round(rec*.1); rec-=tr; S.facs[F.tributo].caixa+=tr; }
     const folha=G.folha(F.id); F.caixa+=rec-folha; F.ultRec=rec; F.ultFolha=folha;
     if(F.caixa<0){ // sem dinheiro: tropa abandona
@@ -572,7 +572,7 @@ function riscoEsquema(tipo,alvoDono,valor){
   J.resp=Math.max(0,J.resp-(tipo==='policia'?6+2*k:3));
   if(tipo==='policia'){
     if(alvoDono>=0&&alvoDono!==J.id){ S.odioPM=S.odioPM||{}; S.odioPM[alvoDono]=(S.odioPM[alvoDono]||0)+1; }
-    const p=Math.min(.6,.06+.07*(k-1));
+    const p=Math.min(.6,.06+.07*(k-1))*G.mod('risco',G.S.jog);
     if(rnd()<p){ out.corregedoria=true; out.perda=Math.round(Math.min(J.caixa*.25, valor*.8)); J.caixa-=out.perda; S.corrup.escandalos++; J.pacoteCorte=(J.pacoteCorte||0)+1;
       J.esquema={};
       log('ESCÂNDALO: a Corregedoria descobriu que a PM recebeu dinheiro para ajudar uma facção numa invasão. Você devolveu R$ '+fmt(out.perda)+' e o próximo pacote do Estado vem cortado.','corregedoria',{img:'bope'}); }

@@ -321,7 +321,7 @@ G.on('arregoVenceu',d=>{ const J=G.jog(); if(J.tipo==='policia') return; fone.en
 // eventos aleatórios chegam pelo celular, do contato certo
 const CT_EV={x9:'x9',desvio:'contato',baile:'braco',gerente:'braco',tv:'braco',politico:'ver',temporal:'braco',traira:'f3',midia_pol:'sec'};
 G.foneEvento=function(p,ev){ const S=G.S; let c=CT_EV[ev.id]||'braco'; if(c==='f3'&&!(S.chefes[3]&&S.chefes[3].vivo&&S.facs[3].viva)) c='braco'; fone.enviar(c,p.txt,{ops:p.ops,ac:'evento',dd:{p},prazo:2}); return true; };
-G.foneApoio=function(of){ const S=G.S; const P=S.facs[of.pagador], dono=S.t[of.alvo].d; const k=((S.corrup&&S.corrup.policia)||0)+1; const risco=Math.round(Math.min(.6,.06+.07*(k-1))*100);
+G.foneApoio=function(of){ const S=G.S; const P=S.facs[of.pagador], dono=S.t[of.alvo].d; const k=((S.corrup&&S.corrup.policia)||0)+1; const risco=Math.round(Math.min(.6,.06+.07*(k-1))*G.mod('risco',G.S.jog)*100);
   fone.enviar('f'+of.pagador,'Coronel, proposta séria: '+R$(of.preco)+' pra PM entrar antes em '+T[of.alvo].n+' ('+(dono<0?'independente':S.facs[dono].nome)+') e enfraquecer a contenção. Depois a gente sobe. O arrego semanal da área é '+R$(G.custoArrego(of.pagador,T[of.alvo].b))+'. Risco de Corregedoria: '+risco+'%.',{ops:['Aceitar '+R$(of.preco),'Recusar'],ac:'apoio',dd:{pagador:of.pagador,alvo:of.alvo,preco:of.preco},prazo:2}); return true; };
 // informação comprada do X9 / denúncia: bônus contra aquela comunidade
 G.addMod('ataque',(f,i)=>{ const S=G.S, h=S.hist; if(f===S.jog&&h&&h.intel&&h.intel.i===i&&S.dia<=h.intel.ate) return G.jog().tipo==='policia'?1.2:1.15; return 1; });

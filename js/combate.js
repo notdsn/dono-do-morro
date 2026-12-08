@@ -52,7 +52,7 @@ function itens(){ const F=G.jog(),P=pol(),L=[]; if((F.eq.granada||0)>=2&&!st.usa
   if(!P&&(F.eq.blindado||0)>0&&!st.usados.blind) L.push({k:'blind',t:'Picape blindada',d:'avança protegido'});
   if(P&&(F.eq.helicoptero||0)>0&&!st.usados.heli) L.push({k:'heli',t:'Helicóptero',d:'atira do alto'});
   return L; }
-function chanceFlanco(q){ return clamp(.3+.45*q+(st.rota==='mata'?.15:(st.rota==='frentes'?.1:0)),.1,.9); }
+function chanceFlanco(q){ return clamp((.3+.45*q+(st.rota==='mata'?.15:(st.rota==='frentes'?.1:0)))*G.mod('flanco',G.S.jog),.1,.92); }
 function render(){
   const P=pol(); const r=ROTAS[st.rota]; const pw=poder();
   let h='<div class="cb-top"><div><small>Rodada</small><b>'+Math.min(st.k+1,st.N)+' de '+st.N+'</b></div><div><small>'+(P?'Sua tropa':'Seu bonde')+'</small><b>'+st.A+'</b></div><div><small>Contenção</small><b>'+est(st.D)+'</b></div></div>';
