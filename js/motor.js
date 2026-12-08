@@ -211,7 +211,7 @@ G.invadir=function(f,i,n,origem,ctl){
     orig.sort((a,b)=>S.t[b].sol-S.t[a].sol).forEach(j=>{ const q=Math.min(falta,S.t[j].sol); if(q>0){ S.t[j].sol-=q; falta-=q; fontes.push([j,q]); } });
     n=n-falta; if(n<=0) return {ok:false,msg:'Sem soldados nas comunidades vizinhas.'};
   }
-  const defDono=t.d; const r=G.rel(f,defDono);
+  const defDono=t.d; const r=G.rel(f,defDono); const defSol0=t.sol; const mov0=defDono>=0?G.receitaTerr(i,true):0;
   if(defDono>=0&&r!=='guerra'){ setRel(f,defDono,'guerra'); log(F.nome+' rompeu com '+S.facs[defDono].nome+'. Agora é guerra.','guerra'); }
   F.invHoje++;
   const bonusApoio=((f===S.jog&&G.temApoioJog(i))?1.3:1)*G.mod('ataque',f,i,ctl&&ctl.rota);
@@ -238,8 +238,9 @@ G.invadir=function(f,i,n,origem,ctl){
     // armas tomadas / apreendidas
     res.apreendidas=[];
     if(defDono>=0){ const perdeu=perderArmas(defDono,res.perdasD.m+res.perdasD.p); const pegas=F.tipo==='policia'?Math.min(perdeu.length,4):Math.round(perdeu.length*.4);
-      perdeu.slice(0,pegas).forEach(id=>{ if(F.tipo==='policia'){ res.apreendidas.push(id); res.grat+=Math.round(G.infoArma(id).poder*200); S.stats.apreensoes++; } else { if(armaPorId(f,id)) F.ars[id]=(F.ars[id]||0)+1; } });
-      res.armasPegas=pegas;
+      if(G.espolio&&F.tipo!=='policia'){ res.armasCai=perdeu; } // espólio novo: decide depois (js/espolio.js)
+      else { perdeu.slice(0,pegas).forEach(id=>{ if(F.tipo==='policia'){ res.apreendidas.push(id); res.grat+=Math.round(G.infoArma(id).poder*200); S.stats.apreensoes++; } else { if(armaPorId(f,id)) F.ars[id]=(F.ars[id]||0)+1; } });
+      res.armasPegas=pegas; }
       if(F.tipo==='policia'){
         // paiol da comunidade ocupada: parte das armas fica para trás
         const extras=res.apreendidas.length<4?perderArmas(defDono,Math.min(2,Math.round((res.perdasD.m+res.perdasD.p)*0.2))):[];
@@ -248,8 +249,9 @@ G.invadir=function(f,i,n,origem,ctl){
         const din=Math.round(G.receitaTerr(i,true)*2); S.facs[defDono].caixa=Math.max(0,S.facs[defDono].caixa-din); res.apreensaoDin=din;
         receberApreendidas(res.apreendidas); res.dinheiro+=res.grat;
       }
-      else { const din=Math.round(Math.min(S.facs[defDono].caixa*.08, 15000)); S.facs[defDono].caixa-=din; res.dinheiro=din; }
-      F.caixa+=res.dinheiro;
+      else if(!G.espolio){ const din=Math.round(Math.min(S.facs[defDono].caixa*.08, 15000)); S.facs[defDono].caixa-=din; res.dinheiro=din; }
+      else res.espPend=true;
+      if(!res.espPend) F.caixa+=res.dinheiro;
     }
     if(F.tipo==='policia'&&defDono<0){ const b=armasDoBonde(i,Math.min(3,Math.round(baixaD*R(.2,.4)))); b.forEach(id=>{ res.apreendidas.push(id); res.grat+=Math.round(G.infoArma(id).poder*200); });
         if(b.length){ receberApreendidas(b); S.stats.apreensoes+=b.length; res.armasPegas=b.length; res.dinheiro+=res.grat; } }
@@ -262,6 +264,7 @@ G.invadir=function(f,i,n,origem,ctl){
       F.reserva+=sobrev; // volta pra base; pode ocupar depois
       if(F.ia&&res.podeOcupar&&T[i].p>5000&&G.terrsDe(f).length<14&&rnd()<.3) G.ocupar(i,f,Math.min(sobrev,10+Math.round(T[i].p/4000)));
     } else {
+    if(G.espolio&&F.tipo!=='policia'&&defDono<0) res.espPend=true;
       t.d=f; t.sol=sobrev; t.olh=0; t.ger=0; t.vap=Math.floor(t.vap/2); t.boca=Math.max(1,t.boca-1); t.esfr=false; t.ocup=0; t.def=0;
       if(defDono>=0&&S.facs[defDono].tipo==='policia'){ t.calor=90; } else t.calor=clamp(t.calor+25,0,100);
       // quem fugiu vai pra vizinha amiga
@@ -279,6 +282,7 @@ G.invadir=function(f,i,n,origem,ctl){
   const nomeA=F.nome, nomeD=defDono<0?'o bonde local':S.facs[defDono].nome;
   if(F.tipo==='policia') log((venceu?'Operação em ':'Operação fracassa em ')+ti.n+'. '+(venceu?(pln(res.perdasD.m,'morto','mortos')+', '+pln(res.perdasD.p,'preso','presos')+', '+(res.apreendidas&&res.apreendidas.length?'apreensão: '+G.textoArmas(res.apreendidas):'nenhuma arma apreendida')+'.'):('A '+nomeD+' segurou o morro. '+res.perdasA.m+' policiais baleados.')),'operacao',{t:i,f,venceu,img:'caveirao'});
   else log(venceu?(nomeA+' tomou '+ti.n+' (antes: '+nomeD+'). Mortos: '+res.perdasA.m+' x '+res.perdasD.m+'.'):(nomeA+' tentou invadir '+ti.n+' e voltou. Quem segurou: '+nomeD+'. Mortos: '+res.perdasA.m+' x '+res.perdasD.m+'.'),'invasao',{t:i,f,d:defDono,venceu,img:'barricada'});
+  if(res.espPend){ res.espPend=false; res.defSol0=defSol0; res.mov0=mov0; if(G.espolio) try{ G.espolio(res); }catch(e){ console.error('espolio',e); } }
   G.emit('invasao',res);
   return res;
 };

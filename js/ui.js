@@ -272,6 +272,7 @@ function mostrarResultado(res){
   let c=(res.rota&&G.ROTAS?'<p class="sub">Entrada: '+esc(pol?G.ROTAS[res.rota].np:G.ROTAS[res.rota].n)+' · '+pl(res.rodadas||0,'rodada','rodadas')+' · controle '+(res.ctrl||0)+'%'+(res.como==='recuou'?' · você mandou recuar':(res.como==='fugiram'?' · a contenção fugiu':''))+'</p>':'')+'<p>'+(res.venceu?(pol?'A tropa dominou '+esc(T[i].n)+'.':esc(T[i].n)+' agora é sua.'):'O bonde de '+esc(T[i].n)+' segurou a invasão.')+'</p>';
   c+='<div class="placar"><div><b>Sua tropa</b><small>'+pl(res.perdasA.m,'morto','mortos')+' · '+pl(res.perdasA.f,'ferido','feridos')+''+(res.perdasA.p?' · '+pl(res.perdasA.p,'preso','presos')+'':'')+'</small></div><div><b>'+esc(res.def<0?'Bonde local':G.S.facs[res.def].sigla==='EU'?'Você':G.S.facs[res.def].sigla)+'</b><small>'+pl(res.perdasD.m,'morto','mortos')+' · '+pl(res.perdasD.f,'ferido','feridos')+''+(res.perdasD.p?' · '+pl(res.perdasD.p,'preso','presos')+'':'')+'</small></div></div>';
   if(pol&&res.apreendidas&&res.apreendidas.length) c+='<p><b>Apreensão:</b> '+esc(G.textoArmas(res.apreendidas))+'. <span class="sub">Foram para o arsenal da PM (aba Arsenal, Apreendidas) e podem ser usadas nas próximas operações.'+(res.grat?' Gratificação: '+R$(res.grat)+'.':'')+'</span></p>';
+  if(window.ESPOLIO&&res.esp) c+=ESPOLIO.html(res);
   else if(res.armasPegas) c+='<p>'+(pol?res.armasPegas+' armas apreendidas.':'Vocês pegaram '+res.armasPegas+' armas'+(res.dinheiro?' e '+R$(res.dinheiro)+' do caixa deles':'')+'.')+'</p>';
   const ops=[{t:'Ok',cls:res.venceu?'pri':'',fn:()=>{ if(G.S.pend.some(p=>p.tipo==='queda'||(window.PEND&&PEND[p.tipo]))) return processarPendentes(()=>{ if(window.FONE) FONE.avisarNovas(); }); if(res.venceu&&!pol){ M.focar(i,14); abrirFicha(i); } if(window.FONE) FONE.avisarNovas(); }}];
   if(pol&&res.venceu&&res.podeOcupar&&G.S.t[i].d!==F.id) ops.unshift({t:'Instalar UPP aqui',cls:'amb',fn:()=>{ const r=G.ocupar(i,F.id,Math.min(F.reserva,8+Math.round(T[i].p/4000))); if(!r.ok) toast(r.msg); else if(r.apreendidas&&r.apreendidas.length) toast('UPP instalada. Apreensão: '+G.textoArmas(r.apreendidas)); G.salvar(); M.atualizar(); atualizarHud(); }});
@@ -478,7 +479,7 @@ function mostrarApoio(r,p,depois){
 }
 function resumoDia(dia,perdidas){
   const S=G.S,F=J(); const hoje=S.jornal.filter(x=>x.dia===dia);
-  const meus=hoje.filter(x=>x.f===F.id||x.d===F.id||(x.t!=null&&(S.t[x.t].d===F.id||perdidas.includes(x.t)))||['alerta','presos','arrego','evento','esquema','corregedoria','vitoria','fim'].includes(x.tipo));
+  const meus=hoje.filter(x=>x.f===F.id||x.d===F.id||(x.t!=null&&(S.t[x.t].d===F.id||perdidas.includes(x.t)))||['alerta','presos','arrego','evento','esquema','corregedoria','vitoria','fim','espolio'].includes(x.tipo));
   const outros=hoje.filter(x=>!meus.includes(x)).slice(-5);
   let c='<div class="kv"><div><small>Entrou</small><b class="g">'+R$(F.ultRec||0)+'</b></div><div><small>Folha</small><b class="r">'+R$(F.ultFolha||0)+'</b></div><div><small>Caixa</small><b>'+R$(F.caixa)+'</b></div></div>';
   if(perdidas.length) c+='<p class="r"><b>Perdeu: '+esc(perdidas.map(i=>T[i].n).join(', '))+'</b></p>';

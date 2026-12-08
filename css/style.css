@@ -390,3 +390,14 @@ body.amanhecer #mapa .leaflet-tile-pane{animation:amanhecer 1.2s ease}
 .hi-no b{font-size:13.5px;display:block}.hi-no small{font-size:11px;color:#9aa;display:block}
 .hi-no.top{border-color:#8a2a20;background:#2a1412}.hi-no.top img{width:52px;height:52px}
 .hi-no.eu{border-color:var(--amb);background:#2e2410}
+/* v6 espólio */
+.esp{background:var(--p1);border:1px solid #5a4a1a;border-radius:10px;padding:9px 10px;margin:8px 0}
+.esp-t{font:700 14px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--amb);margin-bottom:6px}
+.esp-sub{margin-top:6px;text-transform:uppercase;font-size:10.5px;letter-spacing:.06em}
+.esp-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.esp-it{background:var(--p2);border-radius:7px;padding:5px;text-align:center}
+.esp-it img{width:100%;height:44px;object-fit:contain;display:block}
+.esp-it small{display:block;font-size:10.5px;margin-top:3px;line-height:1.2}
+.esp-din{display:flex;align-items:center;gap:9px;margin-top:8px}
+.esp-din img{width:46px;height:34px;object-fit:cover;border-radius:5px}
+.esp-din b{font-size:17px;display:block}.esp-din small{font-size:11px;color:#9aa}
