@@ -61,7 +61,7 @@ G.receitaTerr=function(i,semAleatorio){
   const base=(mil?36:45)+(mil?24:30)*ti.r;
   const dem=0.8+Math.min(0.6,ti.p/60000);
   let v=ativos*base*dem;
-  if(mil&&ativos>0) v+=Math.min(900,ti.p*0.005*ti.r)*Math.min(1,ativos/3);
+  if(mil&&ativos>0) v+=Math.min(400,ti.p*0.008*ti.r)*Math.min(1,ativos/3);
   v*=(t.ger?1.2:1)*(t.esfr?0.45:1)*(t.baile?1.8:1);
   if(!semAleatorio) v*=R(.85,1.15);
   return Math.round(v);
@@ -156,7 +156,7 @@ G.pagarArrego=function(f,b){ const c=G.custoArrego(f,b); if(!gastar(f,c)) return
 G.podeAtacar=function(f,i){
   const S=G.S,t=S.t[i]; if(t.d===f) return false;
   const r=G.rel(f,t.d); if(r==='tregua'||r==='alianca') return false;
-  if(S.facs[f].tipo==='policia') return t.d!==f;
+  if(S.facs[f].tipo==='policia') return t.d!==f && !(t.d>=0&&S.facs[f].esquema[t.d]);
   return T[i].v.some(j=>S.t[j].d===f&&S.t[j].sol>0);
 };
 G.origensPara=function(f,i){ return T[i].v.filter(j=>G.S.t[j].d===f&&G.S.t[j].sol>0); };
@@ -310,7 +310,7 @@ G.passarDia=function(){
   // polícia jogadora: corregedoria
   const J=S.facs[S.jog];
   if(J.tipo==='policia'){ const n=Object.keys(J.esquema).length; if(n&&rnd()<.025*n){ const perda=Math.round(J.caixa*.4); J.caixa-=perda; J.esquema={}; J.resp=Math.max(0,J.resp-20); log('Corregedoria abriu investigação sobre o arrego. Você perdeu R$ '+fmt(perda)+' e cortou todos os esquemas.','corregedoria',{img:'bope'}); } 
-    S.facs.forEach(F=>{ if(F.tipo!=='policia'&&F.viva&&F.ia&&!J.esquema[F.id]&&rnd()<.15){ J.ofertas[F.id]=Math.round((1500+G.terrsDe(F.id).length*250)/100)*100; } }); }
+    S.facs.forEach(F=>{ if(F.tipo!=='policia'&&F.viva&&F.ia&&!J.esquema[F.id]&&rnd()<.15){ J.ofertas[F.id]=Math.round((800+G.terrsDe(F.id).length*110)/100)*100; } }); }
   // eventos do jogador
   if(J.viva&&S.dia>1&&rnd()<.42) sortearEvento();
   // fim de jogo
@@ -348,11 +348,12 @@ function resolverOperacao(i,b,n,bope,modo){
   let def=G.forcaDefesa(i)*R(.85,1.15); if(modo==='surpresa') def*=.7; if(modo==='trocar') def*=1.15;
   const venceu=rnd()<G.chance(apm,def);
   const res={operacao:true,t:i,b,n,bope,venceu,perdasD:{m:0,f:0,p:0},pm:{m:0,f:0},armas:0,din:0,f};
-  if(venceu){ const q=t.sol; dividirBaixas(f,q,res.perdasD,.35); const ar=perderArmas(f,res.perdasD.m+res.perdasD.p); res.armas=ar.length; S.stats.apreensoes+=ar.length;
+  if(venceu){ const q=Math.round(t.sol*R(.5,.8)); const fugiram=t.sol-q; dividirBaixas(f,q,res.perdasD,.35); const ar=perderArmas(f,res.perdasD.m+res.perdasD.p); res.armas=ar.length; S.stats.apreensoes+=ar.length;
     const vp=Math.round(t.vap*R(.3,.7)); t.vap-=vp; res.vaporesPresos=vp; addPresos(f,vp); if(t.ger&&rnd()<.4){t.ger=0;res.gerentePreso=true;addPresos(f,1);}
-    t.sol=0; t.ocup=RI(3,6); t.calor=8; const din=Math.min(F.caixa,Math.round(G.receitaTerr(i,true)*2.5)); F.caixa-=din; res.din=din;
+    t.sol=fugiram; res.fugiram=fugiram; t.ocup=RI(3,6); t.calor=8; const din=Math.min(F.caixa,Math.round(G.receitaTerr(i,true)*2.5)); F.caixa-=din; res.din=din;
     res.pm.f=RI(0,3);
-    if(T[i].p>6000&&G.terrsDe(pol.id).length<12&&rnd()<.12){ t.d=pol.id; t.sol=10+Math.round(T[i].p/5000); t.vap=0; t.olh=0; t.ger=0; t.ocup=0; res.upp=true; checarMorte(f); }
+    const protegida=f===S.jog&&(t.casa||G.terrsDe(f).length<=2);
+    if(!protegida&&T[i].p>6000&&G.terrsDe(pol.id).length<12&&rnd()<.12){ t.d=pol.id; t.sol=10+Math.round(T[i].p/5000); t.vap=0; t.olh=0; t.ger=0; t.ocup=0; res.upp=true; checarMorte(f); }
   } else { const q=Math.round(t.sol*R(.1,.3)); dividirBaixas(f,q,res.perdasD,.2); perderArmas(f,res.perdasD.m); res.pm.m=RI(0,2); res.pm.f=RI(1,5); t.calor=clamp(t.calor+15,0,100); F.resp+=2; }
   S.stats.mortos+=res.perdasD.m;
   const nm=(bope?'BOPE e ':'')+BAT[b].n+' ('+BAT[b].a+')';
@@ -375,7 +376,7 @@ G.resolverPendente=function(escolha){
 /* eventos */
 const fmt=v=>Math.round(v).toLocaleString('pt-BR'); G.fmt=fmt;
 const EVENTOS=[
- {id:'x9',img:'soldado',cond:()=>G.terrsDe(G.S.jog).length>0,tit:'Tem X9 na área',txt:p=>'Os crias desconfiam que tem alguém em '+T[p.t].n+' passando informação pro batalhão.',
+ {id:'x9',img:'soldado',cond:()=>G.terrsDe(G.S.jog).length>0&&G.jog().tipo!=='policia',tit:'Tem X9 na área',txt:p=>'Os crias desconfiam que tem alguém em '+T[p.t].n+' passando informação pro batalhão.',
   ops:[{t:'Pagar R$ 2.000 pra descobrir quem é',fx:p=>{const J=G.jog(); if(J.caixa<2000) return 'Sem dinheiro. O X9 continua lá e a pressão aumentou.'; J.caixa-=2000; return 'O X9 foi descoberto e sumiu da área.';}},
        {t:'Deixar pra lá',fx:p=>{G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+30,0,100); return 'A informação chegou no batalhão. '+T[p.t].n+' está mais quente.';}}]},
  {id:'desvio',img:'blindado',cond:()=>G.jog().tipo!=='policia'&&G.jog().caixa>25000,tit:'Fuzis desviados',txt:()=>'Um contato oferece 3 fuzis AK-47 desviados de um quartel por R$ 36.000, bem abaixo do preço.',
@@ -439,7 +440,7 @@ function iaDia(f){
       if(G.ehPolicia(tj.d)&&rnd()<.8) return;
       const n=t.sol-2; const pr=G.chance(G.forcaAtaque(f,n)*difm,G.forcaDefesa(j));
       const val=pr*(1+T[j].p/20000)*(tj.d<0?1.1:1);
-      if(pr>(tj.d===S.jog?.72:.62)&&(!best||val>best.val)) best={i,j,n,val}; }); });
+      if(pr>(tj.d===S.jog?(S.dif==='dificil'?.65:S.dif==='facil'?.85:.76):.62)&&(!best||val>best.val)) best={i,j,n,val}; }); });
     if(!best||rnd()<.35) break;
     if(S.t[best.j].d===S.jog) contraJog++;
     const r=G.invadir(f,best.j,best.n,best.i);

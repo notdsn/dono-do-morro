@@ -187,9 +187,10 @@ function renderFicha(){
     h+='<div class="acoes"><button class="bt sm" data-act="reforcar">Reforçar (+5)</button><button class="bt sm" data-act="retirar">Retirar 5</button></div>';
   } else {
     const def=t.d<0?t.def:t.sol;
-    h+='<div class="kv"><div><small>'+(t.d<0?'Bonde local':(G.ehPolicia(t.d)?'Policiais':'Soldados'))+'</small><b>'+estimativa(def)+'</b></div><div><small>'+(t.d>=0&&!G.ehPolicia(t.d)?nomeVapores(t.d):'Vapores')+'</small><b>'+(t.d<0||G.ehPolicia(t.d)?'-':t.vap)+'</b></div><div><small>Relação</small><b>'+relTxt(G.rel(F.id,t.d))+'</b></div></div>';
+    h+='<div class="kv"><div><small>'+(t.d<0?'Bonde local':(G.ehPolicia(t.d)?'Policiais':'Soldados'))+'</small><b>'+estimativa(def)+'</b></div><div><small>'+(t.d>=0&&!G.ehPolicia(t.d)?nomeVapores(t.d):'Vapores')+'</small><b>'+(t.d<0||G.ehPolicia(t.d)?'-':t.vap)+'</b></div><div><small>Relação</small><b>'+(t.d<0?'-':relTxt(G.rel(F.id,t.d)))+'</b></div></div>';
     const pode=G.podeAtacar(F.id,i);
     if(pode) h+='<div class="acoes"><button class="bt pri full" data-act="invadir">'+(F.tipo==='policia'?'Fazer operação':'Invadir')+'</button></div>';
+    else if(F.tipo==='policia'&&t.d>=0&&F.esquema[t.d]){ h+='<div class="sub" style="margin-top:6px">Você aceitou o arrego de '+esc(G.S.facs[t.d].nome)+'. Corte o esquema para operar aqui.</div>'; }
     else if(F.tipo!=='policia'){ const r=G.rel(F.id,t.d); h+='<div class="sub" style="margin-top:6px">'+(r==='tregua'||r==='alianca'?'Vocês estão em '+relTxt(r).toLowerCase()+'. Rompa o acordo para atacar.':'Não faz divisa com nenhuma comunidade sua com soldados.')+'</div>'; }
   }
   $('ficha').innerHTML=h; $('fFechar').onclick=fecharFicha;
