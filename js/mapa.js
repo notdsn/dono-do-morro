@@ -40,9 +40,10 @@ M.atualizar=function(){
   T.forEach((t,i)=>{ const s=G.S.t[i]; let cor=M.cor(s.d); let fo=.42, w=1.1, sc='rgba(255,255,255,.55)';
     if(escolha){ const ok=escolha.ok.has(i); cor=ok?'#e0a526':'#3a3d44'; fo=ok?.55:.18; sc=ok?'#fff2c2':'rgba(255,255,255,.2)'; }
     else { if(s.d===jog){ w=2.2; sc='#ffffff'; } if(s.ocup>0) sc='#9ec5ff'; }
+    if(s.fora&&!escolha){ fo=.1; sc='rgba(255,255,255,.12)'; w=.6; }
     if(i===sel){ w=3.2; sc='#ffe082'; }
     polys[i].setStyle({fillColor:cor,color:sc,weight:w,fillOpacity:fo});
-    pontos[i].setStyle({fillColor:cor,color:(i===sel)?'#ffe082':(s.d===jog&&!escolha?'#ffffff':'#0b0c0e'),weight:(s.d===jog||i===sel)?2.5:1.5});
+    pontos[i].setStyle({fillOpacity:s.fora&&!escolha?.25:.95,fillColor:cor,color:(i===sel)?'#ffe082':(s.d===jog&&!escolha?'#ffffff':'#0b0c0e'),weight:(s.d===jog||i===sel)?2.5:1.5});
   });
   atualizarRotulos();
 };

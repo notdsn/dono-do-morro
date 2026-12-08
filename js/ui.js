@@ -147,7 +147,7 @@ function abrirAba(k){
 function renderAba(){ const c=$('pCorpo'); if(aba==='bocas') c.innerHTML=htmlBocas(); else if(aba==='tropa') c.innerHTML=htmlTropa(); else if(aba==='arsenal') c.innerHTML=htmlArsenal(); else if(aba==='diplo') c.innerHTML=htmlDiplo(); else if(aba==='jornal') c.innerHTML=htmlJornal(60);
   c.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>acao(b.dataset.act,b.dataset)); }
 function atualizarHud(){
-  const S=G.S,F=J(); if(window.FONE) FONE.badge(); if(window.EVUI){ EVUI.banner(); EVUI.badge(); }
+  const S=G.S,F=J(); if(window.FONE) FONE.badge(); if(window.EVUI){ EVUI.banner(); EVUI.badge(); } if(window.RAPIDO) RAPIDO.hud();
   $('hudFoto').src=foto(F.foto); $('hudChefe').style.setProperty('--fc',F.cor);
   $('hudNome').textContent=F.chefe+' · '+F.nome; $('hudPat').textContent=window.PERFIL&&S.perso?PERFIL.rotulo():G.patente(F.id); $('hudChefe').classList.toggle('pontos',!!(S.perso&&S.perso.pontos>0));
   $('hudDia').textContent='Dia '+S.dia; $('hudData').textContent=dataDo(S.dia);
@@ -410,7 +410,7 @@ function processarPendentes(fim){
   if(auto&&p.tipo==='evento'){ G.resolverPendente(p.ops.length-1); return processarPendentes(fim); }
   pararAuto();
   if(p.tipo==='operacao'){
-    som('sirene'); M.focar(p.t,13); M.efeito(p.t,'operacao');
+    som('sirene'); setTimeout(()=>som('radio'),300); M.focar(p.t,13); M.efeito(p.t,'operacao');
     modal({img:p.bope?'img/obj/bope.webp':'img/obj/caveirao.webp',tit:(p.bope?'BOPE subindo':'Polícia subindo'),
       corpo:'<p>O olheiro avisou no rádio: o '+esc(BAT[p.b].n)+(p.bope?' com o BOPE':'')+' está entrando em <b>'+esc(T[p.t].n)+'</b> com uns '+p.n+' policiais e blindado.</p><p class="sub">Você tem '+S.t[p.t].sol+' soldados lá. O que faz?</p>',
       ops:[{t:'Trocar tiro',cls:'pri',fn:()=>{ som('tiroteio',1.5); const r=G.resolverPendente('trocar'); setTimeout(()=>{ mostrarOperacao(r,()=>processarPendentes(fim)); },700); }},
@@ -478,8 +478,8 @@ function resumoDia(dia,perdidas){
   if(!meus.length&&!outros.length) c+='<p class="sub">Dia calmo.</p>';
   modal({img:perdidas.length?'img/obj/barricada.webp':'img/fundo.webp',tit:'Dia '+dia+' · '+dataDo(dia),corpo:c,ops:[{t:'Seguir',cls:'pri',fn:()=>{ if(S.fim) fimDeJogo(); else if(S.vitoriaNova){ S.vitoriaNova=false; G.salvar(); vitoria(); } }}]});
 }
-function vitoria(){ som('vitoria'); const F=J(); modal({img:'img/fundo.webp',tit:G.patente(F.id),corpo:'<p>'+esc(F.chefe)+' e '+esc(F.nome)+' mandam em '+(G.share(F.id)*100).toFixed(0)+'% das comunidades do mapa. A cidade é sua.</p><p class="sub">Você pode continuar jogando.</p>',ops:[{t:'Continuar',cls:'pri',fn:()=>{}}]}); }
-function fimDeJogo(){ pararAuto(); modal({img:'img/obj/bope.webp',tit:'Fim da linha',corpo:'<p>Você perdeu sua última comunidade no dia '+G.S.dia+'.</p>',ops:[{t:'Novo jogo',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }}],fixo:true}); }
+function vitoria(){ if(window.RAPIDO&&G.S.rapido) return RAPIDO.vitoria(); som('vitoria'); const F=J(); modal({img:'img/fundo.webp',tit:G.patente(F.id),corpo:'<p>'+esc(F.chefe)+' e '+esc(F.nome)+' mandam em '+(G.share(F.id)*100).toFixed(0)+'% das comunidades do mapa. A cidade é sua.</p><p class="sub">Você pode continuar jogando.</p>',ops:[{t:'Continuar',cls:'pri',fn:()=>{}}]}); }
+function fimDeJogo(){ pararAuto(); if(window.RAPIDO&&G.S.rapido) return RAPIDO.fim(); modal({img:'img/obj/bope.webp',tit:'Fim da linha',corpo:'<p>Você perdeu sua última comunidade no dia '+G.S.dia+'.</p>',ops:[{t:'Novo jogo',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }}],fixo:true}); }
 function alternarAuto(){ if(auto) return pararAuto(); if(G.S.fim) return; auto=setInterval(()=>{ if(!$('modal').classList.contains('oculto')) return; if(G.S.pend.length||G.S.fim){ pararAuto(); passarDia(); return; } passarDia(); },900); $('btAuto').classList.add('on'); $('btAuto').innerHTML=ic('pause'); toast('Passando os dias sozinho. Para quando a polícia subir. Toque de novo para parar.'); }
 function pararAuto(){ if(auto){ clearInterval(auto); auto=null; } $('btAuto').classList.remove('on'); $('btAuto').innerHTML=ic('ff'); }
 /* ---------------- modal ---------------- */
@@ -501,7 +501,7 @@ function ajuda(){
 M.init('mapa');
 window.addEventListener('resize',()=>M.invalidar());
 inicio();
-window.UI={passarDia,abrirAba,abrirFicha,modal,toast,executarInvasao,mostrarApoio,processarPendentes,
+window.UI={passarDia,abrirAba,abrirFicha,modal,toast,executarInvasao,entrar,mostrarApoio,processarPendentes,
   atualizar:()=>{ atualizarHud(); M.atualizar(); if(fichaI>=0) renderFicha(); if(aba!=='mapa') renderAba(); },
   verNoMapa:i=>{ abrirAba('mapa'); M.focar(i,14); abrirFicha(i); }};
 })();

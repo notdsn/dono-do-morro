@@ -16,8 +16,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="js/vendor/leaflet.css?v=11">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="js/vendor/leaflet.css?v=12">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
 <div id="mapa"></div>
@@ -35,6 +35,7 @@
     <div class="rec"><img src="img/armas/ar15.webp" alt=""><span><b id="hudForca">0</b><small>poder</small></span></div>
     <div class="rec"><img src="img/obj/caveirao.webp" alt=""><span><b id="hudCalor">0</b><small><span class="termo"><i id="hudCalorB"></i></span></small></span></div>
   </div>
+  <div id="rpBar" class="oculto"></div>
   <button id="evBanner" class="oculto"></button>
 </div>
 
@@ -44,6 +45,8 @@
   <button id="btEstilo" aria-label="Trocar mapa"></button>
   <button id="btMinhas" aria-label="Minhas comunidades"></button>
   <button id="btMiss" aria-label="Missões"></button>
+  <button id="btNoite" aria-label="Esperar a noite"></button>
+  <button id="btSom" aria-label="Som"></button>
 </div>
 <button id="btAuto" class="bt-ic oculto" aria-label="Passar dias automático"></button>
 <button id="btDia" class="oculto"></button>
@@ -60,6 +63,7 @@
     <div class="lema">Comece numa boca pequena, monte a tropa, acerte o arrego e cresça até mandar no Rio. Mapa real, comunidades reais.</div>
     <button id="btContinuar" class="bt amb full oculto">Continuar</button>
     <button id="btNovo" class="bt pri full">Novo jogo</button>
+    <button id="btRapido" class="bt amb full">Partida rápida (20 a 30 min)</button>
     <button id="btAjuda" class="bt full">Como jogar</button>
     <div class="aviso">Ficção. Facções, chefes e acontecimentos são inventados; só os nomes e limites das comunidades e dos batalhões são reais (IPP/Data.Rio 2022, IBGE 2019, OpenStreetMap). Não faz apologia ao crime. <a href="v1/">Versão antiga (v1)</a></div>
   </div>
@@ -69,18 +73,19 @@
 <section id="fone" class="oculto"><div class="fn"><div class="fn-st"><b id="fnHora">09:15</b><span class="fn-sinal"><i></i><i></i><i></i><i></i></span><span class="fn-bat"><i></i></span></div><div id="fnTela" class="fn-tela"></div></div></section>
 <div id="toast"></div>
 
-<script src="js/vendor/leaflet.js?v=11"></script>
-<script src="js/territorios.js?v=11"></script>
-<script src="js/dados.js?v=11"></script>
-<script src="js/motor.js?v=11"></script>
-<script src="js/historia.js?v=11"></script>
-<script src="js/som.js?v=11"></script>
-<script src="js/mapa.js?v=11"></script>
-<script src="js/ui.js?v=11"></script>
-<script src="js/fone.js?v=11"></script>
-<script src="js/combate.js?v=11"></script>
-<script src="js/perfil.js?v=11"></script>
-<script src="js/eventos.js?v=11"></script>
+<script src="js/vendor/leaflet.js?v=12"></script>
+<script src="js/territorios.js?v=12"></script>
+<script src="js/dados.js?v=12"></script>
+<script src="js/motor.js?v=12"></script>
+<script src="js/historia.js?v=12"></script>
+<script src="js/som.js?v=12"></script>
+<script src="js/mapa.js?v=12"></script>
+<script src="js/ui.js?v=12"></script>
+<script src="js/fone.js?v=12"></script>
+<script src="js/combate.js?v=12"></script>
+<script src="js/perfil.js?v=12"></script>
+<script src="js/eventos.js?v=12"></script>
+<script src="js/rapido.js?v=12"></script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>

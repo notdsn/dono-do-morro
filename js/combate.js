@@ -39,8 +39,9 @@ function iniciar(i,n,rota){
   const S=G.S,F=G.jog(),t=S.t[i]; const r=ROTAS[rota]; const nn=nRota(rota,n);
   const D0=t.d<0?t.def:t.sol;
   st={i,n:nn,rota,A:nn,A0:nn,D:D0,D0,ctrl:0,k:0,N:r.rod,m:rota==='madrugada'?1.25:1,usados:{},log:[],ver:(F.eq.drone||0)>0,fim:false};
+  if(S.noite) st.log.push({c:'a',t:'É noite: ataque 15% mais forte, mas mais baixas.'+(rota==='madrugada'?' Na madrugada a rua está vazia: sem risco de viatura.':'')});
   st.log.push({c:'',t:pol()?'A tropa se posiciona. O rádio confirma: '+P2(rota).toLowerCase()+'.':'O bonde está posicionado. '+P2(rota)+'.'});
-  if(rota==='madrugada'&&!pol()&&!G.temArrego(F.id,T[i].b)&&Math.random()<.3){ const q=Math.min(st.A-1,RI(2,4)); st.A-=q; G.terrsDe(F.id).filter(j=>T[j].v.includes(i)).forEach(j=>S.t[j].calor=clamp(S.t[j].calor+15,0,100)); st.log.push({c:'r',t:'No caminho o bonde esbarrou numa viatura do '+BAT[T[i].b].n+'. Troca de tiro rápida: '+q+' fora de combate e a área esquentou.'}); }
+  if(rota==='madrugada'&&!pol()&&!S.noite&&!G.temArrego(F.id,T[i].b)&&Math.random()<.3){ const q=Math.min(st.A-1,RI(2,4)); st.A-=q; G.terrsDe(F.id).filter(j=>T[j].v.includes(i)).forEach(j=>S.t[j].calor=clamp(S.t[j].calor+15,0,100)); st.log.push({c:'r',t:'No caminho o bonde esbarrou numa viatura do '+BAT[T[i].b].n+'. Troca de tiro rápida: '+q+' fora de combate e a área esquentou.'}); }
   som('radio'); render();
 }
 function P2(rota){ return {principal:'Entrada pela rua principal',mata:'Subida pela trilha da mata',madrugada:'Entrada na troca de turno, de madrugada',frentes:'Cerco por vários acessos'}[rota]; }

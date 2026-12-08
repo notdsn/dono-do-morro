@@ -178,7 +178,7 @@ G.central=function(f,k){ const F=G.S.facs[f]; F.central[k]=!F.central[k]; return
 G.mover=function(a,b,n){ const S=G.S; if(S.t[a].d!==S.t[b].d) return {ok:false}; n=Math.min(n,S.t[a].sol); S.t[a].sol-=n; S.t[b].sol+=n; return {ok:true}; };
 G.pagarArrego=function(f,b){ const c=G.custoArrego(f,b); if(!gastar(f,c)) return {ok:false,msg:'Sem dinheiro.'}; G.S.arrego[f]=G.S.arrego[f]||{}; G.S.arrego[f][b]=7; return {ok:true,custo:c}; };
 G.podeAtacar=function(f,i){
-  const S=G.S,t=S.t[i]; if(t.d===f) return false;
+  const S=G.S,t=S.t[i]; if(t.d===f||t.fora) return false;
   const r=G.rel(f,t.d); if(r==='tregua'||r==='alianca') return false;
   if(S.facs[f].tipo==='policia') return t.d!==f && !(t.d>=0&&S.facs[f].esquema[t.d]);
   return T[i].v.some(j=>S.t[j].d===f&&S.t[j].sol>0);
@@ -367,7 +367,7 @@ G.passarDia=function(){
   // fim de jogo
   const minhas=G.terrsDe(S.jog).length;
   if(minhas===0&&!(J.tipo==='policia'&&J.reserva>0)){ S.fim='derrota'; log('Você perdeu tudo. A cidade tem novos donos.','fim'); }
-  else if(!S.venceu&&G.share(S.jog)>=D.VITORIA){ S.venceu=true; S.vitoriaNova=true; log('Você virou '+G.patente(S.jog)+'. A cidade é sua.','vitoria'); }
+  else if(!S.venceu&&(G.vitoriaOk?G.vitoriaOk():G.share(S.jog)>=D.VITORIA)){ S.venceu=true; S.vitoriaNova=true; log('Você virou '+G.patente(S.jog)+'. A cidade é sua.','vitoria'); }
   G.emit('dia');
   S.dia++;
   S.facs.forEach((F,k)=>F.saldoDia=F.caixa-antes[k]);
@@ -492,10 +492,10 @@ function iaDia(f){
   // invasões
   const max=Math.min(G.maxInvasoes(f),1+Math.floor(ts.length/12));
   const difm={facil:.7,normal:1,dificil:1.3}[S.dif]||1;
-  let contraJog=0; const nJ=G.terrsDe(S.jog).length; const limJog=(S.dia<12||(nJ<4&&S.dia<45))?0:(S.dia<40||nJ<7?1:2);
+  let contraJog=0; const nJ=G.terrsDe(S.jog).length; const limJog=S.rapido?(S.dia<5?0:(S.dia<20?1:2)):((S.dia<12||(nJ<4&&S.dia<45))?0:(S.dia<40||nJ<7?1:2));
   for(let k=0;k<(G.caos&&G.caos(f)?0:max);k++){
     let best=null;
-    ts.forEach(i=>{ const t=S.t[i]; if(t.sol<4) return; T[i].v.forEach(j=>{ const tj=S.t[j]; if(tj.d===f) return; const r=G.rel(f,tj.d);
+    ts.forEach(i=>{ const t=S.t[i]; if(t.sol<4) return; T[i].v.forEach(j=>{ const tj=S.t[j]; if(tj.d===f||tj.fora) return; const r=G.rel(f,tj.d);
       if(r==='tregua'||r==='alianca') return; if(r==='neutro'&&rnd()<.85) return;
       const fur=G.furia&&G.furia(f);
       if(tj.d===S.jog&&!fur&&(contraJog>=limJog||rnd()<.45)) return;
