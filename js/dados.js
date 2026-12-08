@@ -51,7 +51,7 @@ D.FAC=[
   sementes:['Parque União','Morro do Dendê','Vigário Geral e Parada de Lucas','Serrinha','Morro do Castro','Cidade Alta'],alvo:30},
  {id:2,sigla:'ADS',nome:'Amigos da Serra',tipo:'trafico',cor:'#3d7be0',chefe:'Professor',foto:2,caixa:60000,
   sementes:['Rocinha','Morro do Juramento','São Carlos'],alvo:14},
- {id:3,sigla:'LIGA',nome:'A Liga',tipo:'milicia',cor:'#3f9a52',chefe:'Capitão Breno',foto:9,caixa:110000,
+ {id:3,sigla:'LIGA',nome:'A Liga',tipo:'milicia',cor:'#3f9a52',chefe:'Capitão Breno',foto:15,caixa:110000,
   sementes:['Rio das Pedras','Muzema','Fazenda Coqueiro','Três Pontes','Tijuquinha','Favela do Lixão','Vila Kennedy'],alvo:36},
  {id:4,sigla:'PMERJ',nome:'Polícia Militar',tipo:'policia',cor:'#9aa7b8',chefe:'Coronel Araújo',foto:6,caixa:150000,
   sementes:['Morro Santa Marta','Babilônia e Chapéu Mangueira','Borel','Providência'],alvo:6}

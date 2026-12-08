@@ -38,7 +38,8 @@ const nomeVapores=f=>G.S.facs[f].tipo==='milicia'?'cobradores':'vapores';
 const nomeBoca=f=>G.S.facs[f].tipo==='milicia'?'Ponto de cobrança':'Boca';
 function nomeDono(d){ return d<0?'Independente':G.S.facs[d].nome; }
 function chipDono(d){ return '<span class="chip"><i style="background:'+M.cor(d)+'"></i>'+esc(d<0?'Independente':G.S.facs[d].sigla==='EU'?G.S.facs[d].nome:G.S.facs[d].sigla)+'</span>'; }
-function imgObj(n){ return {caveirao:'img/obj/caveirao.webp',bope:'img/obj/bope.webp',barricada:'img/obj/barricada.webp',dinheiro:'img/obj/dinheiro.webp',soldado:'img/obj/soldado.webp',helicoptero:'img/obj/helicoptero.webp',blindado:'img/obj/blindado.webp'}[n]||'img/obj/barricada.webp'; }
+function imgObj(n){ return {caveirao:'img/obj/caveirao.webp',bope:'img/obj/bope.webp',barricada:'img/obj/barricada.webp',dinheiro:'img/obj/dinheiro.webp',soldado:'img/obj/soldado.webp',helicoptero:'img/obj/helicoptero.webp',blindado:'img/obj/blindado.webp'}[n]||(n&&/^[a-z_]+$/.test(n)&&EV_IMG.includes(n)?'img/ev/'+n+'.webp':'img/obj/barricada.webp'); }
+const EV_IMG=['queda','carnaval','eleicao','jogo','enchente','megaop','reveillon','rota_principal','rota_mata','rota_madrugada','rota_frentes'];
 
 /* ---------------- início ---------------- */
 function inicio(){
@@ -146,7 +147,7 @@ function abrirAba(k){
 function renderAba(){ const c=$('pCorpo'); if(aba==='bocas') c.innerHTML=htmlBocas(); else if(aba==='tropa') c.innerHTML=htmlTropa(); else if(aba==='arsenal') c.innerHTML=htmlArsenal(); else if(aba==='diplo') c.innerHTML=htmlDiplo(); else if(aba==='jornal') c.innerHTML=htmlJornal(60);
   c.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>acao(b.dataset.act,b.dataset)); }
 function atualizarHud(){
-  const S=G.S,F=J();
+  const S=G.S,F=J(); if(window.FONE) FONE.badge();
   $('hudFoto').src=foto(F.foto); $('hudChefe').style.setProperty('--fc',F.cor);
   $('hudNome').textContent=F.chefe+' · '+F.nome; $('hudPat').textContent=G.patente(F.id);
   $('hudDia').textContent='Dia '+S.dia; $('hudData').textContent=dataDo(S.dia);
@@ -163,12 +164,12 @@ M.onVazio=()=>{ if(fichaI>=0) fecharFicha(); };
 function botoesDia(){ const ver=aba==='mapa'&&fichaI<0; $('btDia').classList.toggle('oculto',!ver); $('btAuto').classList.toggle('oculto',!ver); }
 function abrirFicha(i){ fichaI=i; M.selecionar(i); renderFicha(); $('ficha').classList.remove('oculto'); botoesDia(); }
 function fecharFicha(){ fichaI=-1; $('ficha').classList.add('oculto'); M.selecionar(-1); botoesDia(); }
-function estimativa(q){ const F=J(); if((F.eq.drone||0)>0) return String(q); if(q<=2) return '0 a 3'; const a=Math.max(0,Math.round(q*.7)), b=Math.round(q*1.35); return a+' a '+b; }
+function estimativa(q,i){ const F=J(); if((F.eq.drone||0)>0) return String(q); const h=G.S.hist; if(i!=null&&h&&h.intel&&h.intel.i===i&&G.S.dia<=h.intel.ate) return String(q); if(q<=2) return '0 a 3'; const a=Math.max(0,Math.round(q*.7)), b=Math.round(q*1.35); return a+' a '+b; }
 function renderFicha(){
   const i=fichaI; if(i<0) return; const S=G.S,t=S.t[i],ti=T[i],F=J(); const meu=t.d===F.id;
   let h='<div class="puxa"></div><div class="lin"><div class="grow"><h2>'+esc(ti.n)+'</h2><div class="subs">'+esc(ti.m==='Rio de Janeiro'?ti.z+' · Rio':ti.m)+' · '+fmt(ti.p)+' moradores</div></div><button class="bt-ic" id="fFechar">'+ic('x')+'</button></div>';
   if(ti.s.length) h+='<div class="subs">Inclui: '+esc(ti.s.join(', '))+'</div>';
-  h+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+chipDono(t.d)+'<span class="chip">'+esc(BAT[ti.b].n+' · '+BAT[ti.b].a)+'</span>'+(t.ocup>0?'<span class="chip" style="background:#163052">Ocupada pela PM: '+t.ocup+' dias</span>':'')+(G.temArrego(F.id,ti.b)?'<span class="chip" style="background:#3b3112">Arrego pago</span>':'')+'</div>';
+  h+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+chipDono(t.d)+'<span class="chip">'+esc(BAT[ti.b].n+' · '+BAT[ti.b].a)+'</span>'+(t.ocup>0?'<span class="chip" style="background:#163052">Ocupada pela PM: '+t.ocup+' dias</span>':'')+(G.temArrego(F.id,ti.b)?'<span class="chip" style="background:#3b3112">Arrego pago</span>':'')+(t.qg&&G.S.chefes&&G.S.chefes[t.d]&&G.S.chefes[t.d].vivo&&G.S.chefes[t.d].qg===i?'<span class="chip qg">QG de '+esc(G.S.chefes[t.d].nome)+'</span>':'')+(G.S.hist&&G.S.hist.intel&&G.S.hist.intel.i===i&&G.S.dia<=G.S.hist.intel.ate?'<span class="chip" style="background:#173a2a">Informação do X9</span>':'')+'</div>'+(t.qg&&t.d!==F.id&&G.S.chefes&&G.S.chefes[t.d]&&G.S.chefes[t.d].vivo&&G.S.chefes[t.d].qg===i?'<div class="sub" style="margin-top:6px">Base do chefe. Defesa 35% mais forte. Se cair, '+esc(G.S.chefes[t.d].nome)+' perde o comando.</div>':'');
   if(meu&&F.tipo!=='policia'){
     const rec=G.receitaTerr(i,true), fol=G.folhaTerr(i);
     h+='<div class="kv"><div><small>Rende/dia</small><b class="g">'+R$(rec)+'</b></div><div><small>Folha/dia</small><b class="r">'+R$(fol)+'</b></div><div><small>Calor</small><b>'+Math.round(t.calor)+'</b><div class="barra"><i style="width:'+t.calor+'%"></i></div></div></div>';
@@ -188,7 +189,7 @@ function renderFicha(){
     h+='<div class="acoes"><button class="bt sm" data-act="reforcar">Reforçar (+5)</button><button class="bt sm" data-act="retirar">Retirar 5</button></div>';
   } else {
     const def=t.d<0?t.def:t.sol;
-    h+='<div class="kv"><div><small>'+(t.d<0?'Bonde local':(G.ehPolicia(t.d)?'Policiais':'Soldados'))+'</small><b>'+estimativa(def)+'</b></div><div><small>'+(t.d>=0&&!G.ehPolicia(t.d)?nomeVapores(t.d):'Vapores')+'</small><b>'+(t.d<0||G.ehPolicia(t.d)?'-':t.vap)+'</b></div><div><small>Relação</small><b>'+(t.d<0?'-':relTxt(G.rel(F.id,t.d)))+'</b></div></div>';
+    h+='<div class="kv"><div><small>'+(t.d<0?'Bonde local':(G.ehPolicia(t.d)?'Policiais':'Soldados'))+'</small><b>'+estimativa(def,i)+'</b></div><div><small>'+(t.d>=0&&!G.ehPolicia(t.d)?nomeVapores(t.d):'Vapores')+'</small><b>'+(t.d<0||G.ehPolicia(t.d)?'-':t.vap)+'</b></div><div><small>Relação</small><b>'+(t.d<0?'-':relTxt(G.rel(F.id,t.d)))+'</b></div></div>';
     const pode=G.podeAtacar(F.id,i);
     if(pode) h+='<div class="acoes"><button class="bt pri full" data-act="invadir">'+(F.tipo==='policia'?'Fazer operação':'Invadir')+'</button></div>';
     else if(F.tipo==='policia'&&t.d>=0&&F.esquema[t.d]){ h+='<div class="sub" style="margin-top:6px">Você aceitou o arrego de '+esc(G.S.facs[t.d].nome)+'. Corte o esquema para operar aqui.</div>'; }
@@ -241,7 +242,7 @@ function modalInvadir(i){
   const atual=()=>{ const pv=G.previsao(F.id,i,n); $('ivQ').textContent=n+(pol?' policiais':' soldados'); $('ivP').textContent=Math.round(pv.p*100)+'%'; $('ivP').style.color=pv.p>=.6?'#7bd77f':(pv.p>=.4?'#e0a526':'#ff4d3d'); };
   const gran=(F.eq.granada||0)>=Math.ceil(n/5);
   modal({img:pol?'img/obj/caveirao.webp':'img/obj/barricada.webp',tit:(pol?'Operação em ':'Invadir ')+T[i].n,
-    corpo:'<p class="sub">Defesa: '+esc(nomeDono(dono))+' · '+(dono<0?'bonde local':'soldados')+' '+estimativa(dono<0?S.t[i].def:S.t[i].sol)+(dono>=0&&G.rel(F.id,dono)!=='guerra'?' · <span class="r">atacar declara guerra</span>':'')+'</p>'+
+    corpo:'<p class="sub">Defesa: '+esc(nomeDono(dono))+' · '+(dono<0?'bonde local':'soldados')+' '+estimativa(dono<0?S.t[i].def:S.t[i].sol,i)+(dono>=0&&G.rel(F.id,dono)!=='guerra'?' · <span class="r">atacar declara guerra</span>':'')+'</p>'+
       (pol?'':'<p class="sub">Saem de: '+esc(orig.map(j=>T[j].n+' ('+S.t[j].sol+')').join(', '))+'</p>')+
       '<div class="chance" id="ivP">-</div><div style="text-align:center" class="sub">chance de vitória</div><div style="text-align:center;font-weight:700;margin-top:8px" id="ivQ"></div><input type="range" id="ivR" min="1" max="'+max+'" value="'+n+'">'+
       '<p class="sub">Arsenal: poder médio '+G.poderMedio(F.id).toFixed(1).replace('.',',')+(gran?' · granadas':'')+((F.eq.drone||0)>0?' · drone':'')+((F.eq.blindado||0)>0?' · picape blindada':'')+((F.eq.caveirao||0)>0&&pol?' · caveirão':'')+((F.eq.helicoptero||0)>0&&pol?' · helicóptero':'')+'</p>',
@@ -264,7 +265,7 @@ function mostrarResultado(res){
   c+='<div class="placar"><div><b>Sua tropa</b><small>'+pl(res.perdasA.m,'morto','mortos')+' · '+pl(res.perdasA.f,'ferido','feridos')+''+(res.perdasA.p?' · '+pl(res.perdasA.p,'preso','presos')+'':'')+'</small></div><div><b>'+esc(res.def<0?'Bonde local':G.S.facs[res.def].sigla==='EU'?'Você':G.S.facs[res.def].sigla)+'</b><small>'+pl(res.perdasD.m,'morto','mortos')+' · '+pl(res.perdasD.f,'ferido','feridos')+''+(res.perdasD.p?' · '+pl(res.perdasD.p,'preso','presos')+'':'')+'</small></div></div>';
   if(pol&&res.apreendidas&&res.apreendidas.length) c+='<p><b>Apreensão:</b> '+esc(G.textoArmas(res.apreendidas))+'. <span class="sub">Foram para o arsenal da PM (aba Arsenal, Apreendidas) e podem ser usadas nas próximas operações.'+(res.grat?' Gratificação: '+R$(res.grat)+'.':'')+'</span></p>';
   else if(res.armasPegas) c+='<p>'+(pol?res.armasPegas+' armas apreendidas.':'Vocês pegaram '+res.armasPegas+' armas'+(res.dinheiro?' e '+R$(res.dinheiro)+' do caixa deles':'')+'.')+'</p>';
-  const ops=[{t:'Ok',cls:res.venceu?'pri':'',fn:()=>{ if(res.venceu&&!pol){ M.focar(i,14); abrirFicha(i); } }}];
+  const ops=[{t:'Ok',cls:res.venceu?'pri':'',fn:()=>{ if(G.S.pend.some(p=>p.tipo==='queda')) return processarPendentes(()=>{ if(window.FONE) FONE.avisarNovas(); }); if(res.venceu&&!pol){ M.focar(i,14); abrirFicha(i); } if(window.FONE) FONE.avisarNovas(); }}];
   if(pol&&res.venceu&&res.podeOcupar&&G.S.t[i].d!==F.id) ops.unshift({t:'Instalar UPP aqui',cls:'amb',fn:()=>{ const r=G.ocupar(i,F.id,Math.min(F.reserva,8+Math.round(T[i].p/4000))); if(!r.ok) toast(r.msg); else if(r.apreendidas&&r.apreendidas.length) toast('UPP instalada. Apreensão: '+G.textoArmas(r.apreendidas)); G.salvar(); M.atualizar(); atualizarHud(); }});
   modal({img:res.venceu?(pol?'img/obj/bope.webp':'img/obj/soldado.webp'):'img/obj/barricada.webp',tit,corpo:c,ops});
 }
@@ -363,6 +364,7 @@ function htmlArsenal(){
   D.EQUIP.filter(e=>!e.so||(e.so==='policia')===(F.tipo==='policia')).forEach(e=>{ const t=F.eq[e.id]||0; h+='<div class="arma"><img src="'+e.img+'" alt="'+esc(e.nome)+'" loading="lazy"><div class="in"><b>'+esc(e.nome)+'</b><div class="q">'+esc(e.desc)+' Tem '+t+'.</div><div class="q a">'+R$(e.preco)+'</div><button class="bt sm pri" data-act="comprar" data-id="'+e.id+'">Comprar</button>'+(e.preco<5000?'<button class="bt sm" data-act="comprar" data-id="'+e.id+'" data-q="5">Comprar 5</button>':'')+'</div></div>'; });
   return h+'</div>';
 }
+function chefeLinha(f){ const C=G.S.chefes&&G.S.chefes[f]; if(!C) return ''; if(!C.vivo) return '<div class="sub r">Sem comando: disputa interna</div>'; const P=G.PERS[C.per]||{nome:C.per}; return '<div class="sub">'+esc(P.nome)+' · ódio de você <b class="'+(C.rancor>=50?'r':'a')+'">'+Math.round(C.rancor)+'</b>'+(C.furia>0?' · <b class="r">em fúria</b>':'')+'</div>'; }
 function htmlDiplo(){
   const S=G.S,F=J(); let h='';
   if(F.tipo==='policia'){
@@ -376,7 +378,7 @@ function htmlDiplo(){
   }
   h+='<div class="sec">Facções</div>';
   S.facs.filter(o=>o.id!==F.id&&o.viva&&o.tipo!=='policia').forEach(o=>{ const r=G.rel(F.id,o.id); const dias=(S.rel[[F.id,o.id].sort((a,b)=>a-b).join('-')]||{}).dias;
-    h+='<div class="card"><div class="lin"><img class="foto" style="--fc:'+o.cor+'" src="'+foto(o.foto)+'"><div class="grow"><div class="nm">'+esc(o.nome)+'</div><div class="sub">'+esc(o.chefe)+' · '+G.terrsDe(o.id).length+' comunidades · '+G.soldadosFac(o.id)+' soldados</div><div class="sub"><b class="'+(r==='guerra'?'r':(r==='alianca'?'g':'a'))+'">'+relTxt(r)+'</b>'+(r==='tregua'&&dias?' · '+dias+' dias':'')+'</div></div></div><div class="acoes">'+
+    const Cf=G.S.chefes&&G.S.chefes[o.id]; h+='<div class="card"><div class="lin"><img class="foto" style="--fc:'+o.cor+'" src="'+foto(Cf?Cf.foto:o.foto)+'"><div class="grow"><div class="nm">'+esc(o.nome)+'</div><div class="sub">'+esc(Cf?Cf.nome:o.chefe)+' · '+G.terrsDe(o.id).length+' comunidades · '+G.soldadosFac(o.id)+' soldados</div><div class="sub"><b class="'+(r==='guerra'?'r':(r==='alianca'?'g':'a'))+'">'+relTxt(r)+'</b>'+(r==='tregua'&&dias?' · '+dias+' dias':'')+'</div>'+chefeLinha(o.id)+'</div></div><div class="acoes">'+
       (r!=='alianca'?'<button class="bt sm" data-act="propor" data-f="'+o.id+'">'+(r==='tregua'?'Propor aliança':'Propor trégua')+'</button>':'')+(r!=='guerra'?'<button class="bt sm" data-act="guerra" data-f="'+o.id+'">Declarar guerra</button>':'')+'</div></div>'; });
   h+='<div class="sec">Arrego com a polícia</div><div class="sub" style="margin-bottom:6px">O arrego vale 7 dias para todas as suas comunidades na área do batalhão e corta muito a chance de operação.</div>';
   const bats=[...new Set(G.terrsDe(F.id).map(i=>T[i].b))];
@@ -387,7 +389,7 @@ function htmlDiplo(){
 function htmlJornal(n){
   const S=G.S; const L=S.jornal.slice(-n).reverse(); let h='', dia=-1;
   L.forEach(x=>{ if(x.dia!==dia){ dia=x.dia; h+='<div class="sec">Dia '+dia+' · '+dataDo(dia)+'</div>'; }
-    h+='<div class="news"><img src="'+imgObj(x.img||({pacote:'caveirao',operacao:'caveirao',invasao:'barricada',upp:'bope',arrego:'dinheiro',esquema:'dinheiro',corregedoria:'bope',diplomacia:'dinheiro',guerra:'barricada',presos:'soldado'}[x.tipo]||'soldado'))+'" alt=""><div><p>'+esc(x.txt)+'</p>'+(x.t!=null?'<small><a href="#" data-act="verT" data-i="'+x.t+'" style="color:#bdb9ae">Ver no mapa</a></small>':'')+'</div></div>'; });
+    h+='<div class="news'+(x.manchete?' manchete':'')+'"><img src="'+imgObj(x.img||({pacote:'caveirao',operacao:'caveirao',invasao:'barricada',upp:'bope',arrego:'dinheiro',esquema:'dinheiro',corregedoria:'bope',diplomacia:'dinheiro',guerra:'barricada',presos:'soldado',queda:'queda',capitulo:'soldado'}[x.tipo]||'soldado'))+'" alt=""><div>'+(x.manchete?'<em>'+(x.tipo==='capitulo'?'Capítulo':'Manchete')+'</em>':'')+'<p>'+esc(x.txt)+'</p>'+(x.t!=null?'<small><a href="#" data-act="verT" data-i="'+x.t+'" style="color:#bdb9ae">Ver no mapa</a></small>':'')+'</div></div>'; });
   return h||'<div class="sub">Nada ainda.</div>';
 }
 /* ---------------- dia ---------------- */
@@ -401,7 +403,7 @@ function passarDia(){
   const perdidas=[...minhasAntes].filter(i=>G.S.t[i].d!==G.S.jog);
   perdidas.forEach(i=>M.efeito(i,'tiro'));
   if(perdidas.length) som('tiroteio',1);
-  processarPendentes(()=>{ if(!auto) resumoDia(dia,perdidas); else if(G.S.fim) fimDeJogo(); });
+  processarPendentes(()=>{ if(!auto) resumoDia(dia,perdidas); else if(G.S.fim) fimDeJogo(); if(window.FONE) FONE.avisarNovas(); });
 }
 function processarPendentes(fim){
   const S=G.S; const p=S.pend[0]; if(!p){ M.atualizar(); atualizarHud(); fim(); return; }
@@ -428,9 +430,21 @@ function processarPendentes(fim){
       corpo:'<p>O governo mandou armas e equipamento para a PM.'+(p.cortado?' <span class="r">O pacote veio cortado por causa das denúncias de corrupção.</span>':'')+'</p><div class="grade">'+
         p.itens.map(it=>'<div class="arma"><img src="'+it.img+'" alt=""><div class="in"><b>'+esc(it.nome)+'</b><div class="q a">'+it.q+'</div></div></div>').join('')+'</div><p class="sub" style="margin-top:8px">O tamanho do pacote depende do desempenho: apreensões e UPPs, menos escândalos.</p>',
       ops:[{t:'Receber',cls:'pri',fn:()=>{ G.resolverPendente(0); processarPendentes(fim); }}],fixo:true});
+  } else if(p.tipo==='queda'){
+    S.pend.shift(); mostrarQueda(p,()=>processarPendentes(fim));
   } else if(p.tipo==='evento'){
     modal({img:imgObj(p.img),tit:p.tit,corpo:'<p>'+esc(p.txt)+'</p>',ops:p.ops.map((t,k)=>({t,cls:k===0?'pri':'',fn:()=>{ const r=G.resolverPendente(k); toast(r.msg); atualizarHud(); processarPendentes(fim); }})),fixo:true});
   }
+}
+function mostrarQueda(p,depois){
+  const S=G.S,F=S.facs[p.f]; const pol=ehPol(); som('sirene'); setTimeout(()=>som('vitoria'),600);
+  if(p.i!=null&&p.i>=0){ M.focar(p.i,13); M.efeito(p.i,pol?'operacao':'tiro'); }
+  const c='<div class="queda"><div class="qd-foto"><img src="'+foto(p.foto)+'" alt=""><span>'+(p.modo==='preso'?'PRESO':'FORA DO COMANDO')+'</span></div>'+
+   '<div class="qd-txt"><em>'+esc(F.nome)+'</em><h3>'+esc(p.nome)+' '+(p.modo==='preso'?'foi preso':'fugiu e perdeu o comando')+'</h3><p>'+(p.i!=null&&p.i>=0?'A queda de <b>'+esc(T[p.i].n)+'</b>, o QG da facção, derrubou o chefe. ':'')+'A notícia corre o Rio inteiro.</p></div></div>'+
+   '<div class="kv"><div><small>Debandada</small><b class="r">'+p.perd+' soldados</b></div><div><small>'+(pol?'Tirado do caixa deles':'Caixa tomado')+'</small><b class="g">'+R$(p.ganho)+'</b></div><div><small>Respeito</small><b class="a">+'+(pol?12:10)+'</b></div></div>'+
+   (p.apr&&p.apr.length?'<p><b>Apreensão:</b> '+esc(G.textoArmas(p.apr))+'.</p>':'')+
+   '<p class="sub">'+esc(F.nome)+' fica sem comando por quatro dias e não ataca ninguém. Depois disso, '+esc(p.suc)+' assume. E vai lembrar de quem derrubou o antigo chefe.</p>';
+  modal({img:'img/ev/queda.webp',tit:'Caiu um chefe',corpo:c,ops:[{t:'Continuar',cls:'pri',fn:depois}],fixo:true});
 }
 function mostrarOperacao(r,depois){
   if(!r||!r.operacao){ depois(); return; }
@@ -485,5 +499,7 @@ function ajuda(){
 M.init('mapa');
 window.addEventListener('resize',()=>M.invalidar());
 inicio();
-window.UI={passarDia,abrirAba,abrirFicha,modal,toast};
+window.UI={passarDia,abrirAba,abrirFicha,modal,toast,mostrarApoio,processarPendentes,
+  atualizar:()=>{ atualizarHud(); M.atualizar(); if(fichaI>=0) renderFicha(); if(aba!=='mapa') renderAba(); },
+  verNoMapa:i=>{ abrirAba('mapa'); M.focar(i,14); abrirFicha(i); }};
 })();
