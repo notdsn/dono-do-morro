@@ -218,6 +218,7 @@ function acao(a,ds){
   else if(a==='propor') return modalPropor(+ds.f);
   else if(a==='guerra'){ r=G.propor(F.id,+ds.f,'guerra'); toast('Guerra declarada.'); }
   else if(a==='esquema'){ r=G.aceitarEsquema(F.id,+ds.f,ds.on==='1'); }
+  else if(a==='proporApoio') return modalProporApoio();
   else if(a==='verT'){ abrirAba('mapa'); M.focar(+ds.i,14); abrirFicha(+ds.i); return; }
   else if(a==='arregoB'){ const b=+ds.b; r=G.pagarArrego(F.id,b); if(r.ok){ som('dinheiro'); toast('Arrego pago: '+R$(r.custo)); } }
   if(r&&!r.ok&&r.msg) toast(r.msg);
@@ -244,7 +245,8 @@ function modalInvadir(i){
       (pol?'':'<p class="sub">Saem de: '+esc(orig.map(j=>T[j].n+' ('+S.t[j].sol+')').join(', '))+'</p>')+
       '<div class="chance" id="ivP">-</div><div style="text-align:center" class="sub">chance de vitória</div><div style="text-align:center;font-weight:700;margin-top:8px" id="ivQ"></div><input type="range" id="ivR" min="1" max="'+max+'" value="'+n+'">'+
       '<p class="sub">Arsenal: poder médio '+G.poderMedio(F.id).toFixed(1).replace('.',',')+(gran?' · granadas':'')+((F.eq.drone||0)>0?' · drone':'')+((F.eq.blindado||0)>0?' · picape blindada':'')+((F.eq.caveirao||0)>0&&pol?' · caveirão':'')+((F.eq.helicoptero||0)>0&&pol?' · helicóptero':'')+'</p>',
-    ops:[{t:pol?'Subir o morro':'Invadir',cls:'pri',fn:()=>executarInvasao(i,n)},{t:'Cancelar',fn:()=>{}}]});
+    ops:[{t:pol?'Subir o morro':'Invadir',cls:'pri',fn:()=>executarInvasao(i,n)}].concat(!pol&&!G.temApoioJog(i)&&!G.ehPolicia(dono)?[{t:'Pagar o '+BAT[T[i].b].n+' para apoiar (a partir de '+R$(Math.round(G.precoApoio(F.id,i)*.5/1000)*1000)+')',cls:'amb',fn:()=>setTimeout(()=>modalApoioBatalhao(i,n),50)}]:[]).concat([{t:'Cancelar',fn:()=>{}}])});
+  if(!pol&&G.temApoioJog(i)) $('#mCaixa .mcorpo').insertAdjacentHTML('beforeend','<p class="g"><b>O batalhão já enfraqueceu este alvo.</b> Seu ataque está 30% mais forte.</p>');
   $('ivR').oninput=e=>{ n=+e.target.value; atual(); }; atual();
 }
 function executarInvasao(i,n){
@@ -252,6 +254,7 @@ function executarInvasao(i,n){
   if(!res.ok){ toast(res.msg||'Não deu.'); return; }
   som('tiroteio',Math.min(2,n/15)); M.efeito(i,F.tipo==='policia'?'operacao':'tiro');
   setTimeout(()=>{ if(res.venceu) som('vitoria'); mostrarResultado(res); },900);
+  if(G.S.apoioJog&&G.S.apoioJog.i===i) G.S.apoioJog=null;
   G.salvar(); M.atualizar(); atualizarHud(); fecharFicha();
 }
 function mostrarResultado(res){
@@ -259,10 +262,51 @@ function mostrarResultado(res){
   const tit=res.venceu?(pol?'Operação concluída':'Morro tomado'):(pol?'Operação recuada':'Invasão repelida');
   let c='<p>'+(res.venceu?(pol?'A tropa dominou '+esc(T[i].n)+'.':esc(T[i].n)+' agora é sua.'):'O bonde de '+esc(T[i].n)+' segurou a invasão.')+'</p>';
   c+='<div class="placar"><div><b>Sua tropa</b><small>'+pl(res.perdasA.m,'morto','mortos')+' · '+pl(res.perdasA.f,'ferido','feridos')+''+(res.perdasA.p?' · '+pl(res.perdasA.p,'preso','presos')+'':'')+'</small></div><div><b>'+esc(res.def<0?'Bonde local':G.S.facs[res.def].sigla==='EU'?'Você':G.S.facs[res.def].sigla)+'</b><small>'+pl(res.perdasD.m,'morto','mortos')+' · '+pl(res.perdasD.f,'ferido','feridos')+''+(res.perdasD.p?' · '+pl(res.perdasD.p,'preso','presos')+'':'')+'</small></div></div>';
-  if(res.armasPegas) c+='<p>'+(pol?res.armasPegas+' armas apreendidas. Gratificação: '+R$(res.dinheiro)+'.':'Vocês pegaram '+res.armasPegas+' armas'+(res.dinheiro?' e '+R$(res.dinheiro)+' do caixa deles':'')+'.')+'</p>';
+  if(pol&&res.apreendidas&&res.apreendidas.length) c+='<p><b>Apreensão:</b> '+esc(G.textoArmas(res.apreendidas))+'. <span class="sub">Foram para o arsenal da PM (aba Arsenal, Apreendidas) e podem ser usadas nas próximas operações.'+(res.grat?' Gratificação: '+R$(res.grat)+'.':'')+'</span></p>';
+  else if(res.armasPegas) c+='<p>'+(pol?res.armasPegas+' armas apreendidas.':'Vocês pegaram '+res.armasPegas+' armas'+(res.dinheiro?' e '+R$(res.dinheiro)+' do caixa deles':'')+'.')+'</p>';
   const ops=[{t:'Ok',cls:res.venceu?'pri':'',fn:()=>{ if(res.venceu&&!pol){ M.focar(i,14); abrirFicha(i); } }}];
-  if(pol&&res.venceu&&res.podeOcupar&&G.S.t[i].d!==F.id) ops.unshift({t:'Instalar UPP aqui',cls:'amb',fn:()=>{ const r=G.ocupar(i,F.id,Math.min(F.reserva,8+Math.round(T[i].p/4000))); if(!r.ok) toast(r.msg); G.salvar(); M.atualizar(); atualizarHud(); }});
+  if(pol&&res.venceu&&res.podeOcupar&&G.S.t[i].d!==F.id) ops.unshift({t:'Instalar UPP aqui',cls:'amb',fn:()=>{ const r=G.ocupar(i,F.id,Math.min(F.reserva,8+Math.round(T[i].p/4000))); if(!r.ok) toast(r.msg); else if(r.apreendidas&&r.apreendidas.length) toast('UPP instalada. Apreensão: '+G.textoArmas(r.apreendidas)); G.salvar(); M.atualizar(); atualizarHud(); }});
   modal({img:res.venceu?(pol?'img/obj/bope.webp':'img/obj/soldado.webp'):'img/obj/barricada.webp',tit,corpo:c,ops});
+}
+function modalProporApoio(){
+  const S=G.S; const facs=S.facs.filter(o=>o.viva&&o.ia&&o.tipo!=='policia');
+  if(!facs.length) return toast('Nenhuma facção disponível.');
+  let a=facs[0].id; let alvos=G.alvosApoio(a); let i=alvos[0]; let preco=i!=null?G.precoApoio(a,i):0;
+  const corpo=()=>{
+    const optsF=facs.map(o=>'<option value="'+o.id+'"'+(o.id===a?' selected':'')+'>'+esc(o.nome)+' (caixa '+R$(o.caixa)+')</option>').join('');
+    const optsA=alvos.map(x=>'<option value="'+x+'"'+(x===i?' selected':'')+'>'+esc(T[x].n)+' · '+(S.t[x].d<0?'independente':esc(S.facs[S.t[x].d].sigla))+'</option>').join('');
+    return '<p class="sub">A facção paga para a PM enfraquecer o alvo. Depois ela tenta invadir.</p><div class="sec">Facção que paga</div><select class="campo" id="paF">'+optsF+'</select><div class="sec">Comunidade alvo</div><select class="campo" id="paA">'+(optsA||'<option>Nenhum alvo que ela alcance</option>')+'</select>'+
+      '<div class="sec">Preço</div><div class="chance" id="paV">'+R$(preco)+'</div><input type="range" id="paR" min="'+Math.round(preco*.5/1000)*1000+'" max="'+Math.round(preco*2/1000)*1000+'" step="1000" value="'+preco+'">'+
+      '<div style="text-align:center" class="sub">Sugerido: '+R$(i!=null?G.precoApoio(a,i):0)+' · chance de aceitarem: <b id="paC"></b></div>';
+  };
+  modal({img:'img/obj/dinheiro.webp',tit:'Propor esquema de invasão',corpo:corpo(),ops:[{t:'Mandar a proposta',cls:'amb',fn:()=>{
+      if(i==null) return toast('Sem alvo.');
+      const r=G.proporApoioPM(a,i,preco);
+      if(!r.aceito){ toast(G.S.facs[a].nome+' recusou pagar '+R$(preco)+'.'); atualizarHud(); renderAba(); return; }
+      mostrarApoio(r,{pagador:a,alvo:i},()=>{ atualizarHud(); M.atualizar(); if(aba!=='mapa') renderAba(); });
+    }},{t:'Cancelar',fn:()=>{}}]});
+  const upd=()=>{ $('paV').textContent=R$(preco); $('paC').textContent=i!=null?Math.round(G.chanceAceiteApoio(a,i,preco)*100)+'%':'-'; };
+  $('paF').onchange=e=>{ a=+e.target.value; alvos=G.alvosApoio(a); i=alvos[0]; preco=i!=null?G.precoApoio(a,i):0; const sel=$('paA'); sel.innerHTML=alvos.map(x=>'<option value="'+x+'">'+esc(T[x].n)+' · '+(S.t[x].d<0?'independente':esc(S.facs[S.t[x].d].sigla))+'</option>').join('')||'<option>Nenhum alvo</option>'; const rg=$('paR'); rg.min=Math.round(preco*.5/1000)*1000; rg.max=Math.round(preco*2/1000)*1000; rg.value=preco; upd(); };
+  $('paA').onchange=e=>{ i=+e.target.value; preco=G.precoApoio(a,i); const rg=$('paR'); rg.min=Math.round(preco*.5/1000)*1000; rg.max=Math.round(preco*2/1000)*1000; rg.value=preco; upd(); };
+  $('paR').oninput=e=>{ preco=+e.target.value; upd(); };
+  upd();
+}
+function modalApoioBatalhao(i,n){
+  const S=G.S,F=J(); const sug=G.precoApoio(F.id,i); let preco=sug;
+  const b=BAT[T[i].b];
+  modal({img:'img/obj/bope.webp',tit:'Pagar o '+b.n,
+    corpo:'<p>Pagar o '+esc(b.n)+' ('+esc(b.a)+') para entrar antes em <b>'+esc(T[i].n)+'</b>, enfraquecer a defesa e apreender armas. Depois você invade com 30% a mais de força.</p>'+
+      '<div class="chance" id="abV">'+R$(preco)+'</div><input type="range" id="abR" min="'+Math.round(sug*.5/1000)*1000+'" max="'+Math.max(Math.round(sug*.5/1000)*1000,Math.min(Math.round(sug*2/1000)*1000,Math.floor(F.caixa/1000)*1000))+'" step="1000" value="'+Math.min(preco,Math.floor(F.caixa/1000)*1000)+'">'+
+      '<div style="text-align:center" class="sub">Sugerido: '+R$(sug)+' · arrego semanal dessa área: '+R$(G.custoArrego(F.id,b?T[i].b:0))+' · chance de o batalhão aceitar: <b id="abC"></b></div><p class="sub">Seu caixa: '+R$(F.caixa)+'. Se o batalhão recusar, devolve metade. Vazamentos aumentam a cada esquema.</p>',
+    ops:[{t:'Pagar',cls:'amb',fn:()=>{ const r=G.pagarApoioBatalhao(i,preco); atualizarHud(); M.atualizar();
+        if(!r.ok){ toast(r.msg); return; }
+        if(!r.aceito){ toast('O batalhão não aceitou. Metade do dinheiro voltou.'); return; }
+        let c='<p>A polícia entrou antes em <b>'+esc(T[i].n)+'</b>: '+pl(r.bat.perdas.m,'morto','mortos')+', '+pl(r.bat.perdas.p,'preso','presos')+'.</p>'+(r.bat.apreendidas.length?'<p><b>Apreensão da polícia:</b> '+esc(G.textoArmas(r.bat.apreendidas))+'.</p>':'')+'<p>Agora invada: seu ataque está 30% mais forte.</p>'+(r.risco&&r.risco.traicao?'<p class="r">Vazou que você pagou o batalhão. Suas comunidades ficaram mais quentes.</p>':'');
+        modal({img:'img/obj/caveirao.webp',tit:'Batalhão apoiou',corpo:c,ops:[{t:'Invadir agora',cls:'pri',fn:()=>setTimeout(()=>modalInvadir(i),50)},{t:'Depois',fn:()=>{}}]});
+      }},{t:'Cancelar',fn:()=>{}}]});
+  preco=Math.min(preco,Math.floor(F.caixa/1000)*1000);
+  const upd=()=>{ $('abV').textContent=R$(preco); $('abC').textContent=Math.round(G.chanceApoioBatalhao(i,preco)*100)+'%'; };
+  $('abR').oninput=e=>{ preco=+e.target.value; upd(); }; upd();
 }
 function modalPropor(o){
   const F=J(),O=G.S.facs[o]; let pres=0; const r=G.rel(F.id,o); const tipo=r==='tregua'?'alianca':'tregua';
@@ -295,18 +339,27 @@ function htmlTropa(){
   for(const k in D.CENTRAL){ const c=D.CENTRAL[k]; h+='<div class="card"><div class="lin"><div class="grow"><div class="nm">'+c.nome+' <span class="sub">R$ '+c.sal+'/dia</span></div><div class="sub">'+c.desc+'</div></div><button class="bt sm '+(F.central[k]?'amb':'')+'" data-act="central" data-k="'+k+'">'+(F.central[k]?'Demitir':'Contratar')+'</button></div></div>'; }
   const pr=S.presos.filter(p=>p.f===F.id), fe=S.feridos.filter(p=>p.f===F.id);
   h+='<div class="sec">Presos e feridos</div><div class="card sub">'+(pr.length?pr.map(p=>p.q+' preso(s), saem em '+p.dias+' dias').join('<br>'):'Ninguém preso.')+'<br>'+(fe.length?fe.map(p=>p.q+' ferido(s), voltam em '+p.dias+' dias').join('<br>'):'Ninguém ferido.')+'</div>';
-  h+='<div class="sec">Números</div><div class="card sub">Invasões: '+S.stats.inv+' · vitórias: '+S.stats.vit+' · mortos na guerra (todos): '+S.stats.mortos+' · apreensões: '+S.stats.apreensoes+'</div>';
+  h+='<div class="sec">Números</div><div class="card sub">Invasões: '+S.stats.inv+' · vitórias: '+S.stats.vit+' · mortos na guerra (todos): '+S.stats.mortos+' · apreensões: '+S.stats.apreensoes+(F.tipo==='policia'?' · armas apreendidas no arsenal: '+Object.values(F.apr||{}).reduce((a,b)=>a+b,0)+' (total '+((S.aprTotal)||0)+')':'')+'</div>';
   h+='<div class="sec">Som</div><button class="bt" id="btSom">'+ic('som')+' Ligar/desligar som</button>';
   setTimeout(()=>{ const b=$('btSom'); if(b) b.onclick=()=>{ const on=G.som&&G.som.alternar(); toast(on?'Som ligado':'Som desligado'); }; },0);
   return h;
 }
 function htmlArsenal(){
-  const F=J(); const L=G.armasDe(F.id); const n=G.soldadosFac(F.id), q=G.totalArmas(F.id);
+  const F=J(); const L=F.tipo==='policia'?D.ARMAS_POL:D.ARMAS; const n=G.soldadosFac(F.id), q=G.totalArmas(F.id);
   let h='<div class="kv"><div><small>Armas</small><b>'+q+'</b></div><div><small>'+(F.tipo==='policia'?'Policiais':'Soldados')+'</small><b>'+n+'</b></div><div><small>Poder médio</small><b>'+G.poderMedio(F.id).toFixed(1).replace('.',',')+'</b></div></div>';
   h+='<div class="sub">'+(q<n?'<span class="r">'+(n-q)+' sem arma.</span> ':'')+'As melhores armas vão para quem está na linha de frente. Arma perdida em combate não volta.</div>';
   h+='<div class="sec">Armas</div><div class="grade">';
   L.forEach(a=>{ const t=F.ars[a.id]||0; h+='<div class="arma"><img src="'+a.img+'" alt="'+esc(a.nome)+'" loading="lazy"><div class="in"><b>'+esc(a.nome)+'</b><div class="q">'+a.tipo+' · poder '+String(a.poder).replace('.',',')+' · tem '+t+'</div><div class="q a">'+R$(a.preco)+'</div><button class="bt sm pri" data-act="comprar" data-id="'+a.id+'">Comprar</button>'+(t>0?'<button class="bt sm" data-act="vender" data-id="'+a.id+'">Vender por '+R$(a.preco*.5)+'</button>':'')+'</div></div>'; });
-  h+='</div><div class="sec">Equipamento</div><div class="grade">';
+  h+='</div>';
+  if(F.tipo==='policia'){
+    const ap=F.apr||{}; const ids=Object.keys(ap).filter(id=>ap[id]>0);
+    h+='<div class="sec">Apreendidas</div>';
+    if(!ids.length) h+='<div class="card sub">Nenhuma arma apreendida ainda. Armas tomadas em operações, batidas e ocupações entram aqui e os policiais usam como as compradas.</div>';
+    else { h+='<div class="sub" style="margin-bottom:6px">Armas tomadas do crime. Os policiais usam como as compradas. Total apreendido no jogo: '+(G.S.aprTotal||0)+'.</div><div class="grade">';
+      ids.forEach(id=>{ const a=G.infoArma(id); h+='<div class="arma"><img src="'+a.img+'" alt="'+esc(a.nome)+'" loading="lazy"><div class="in"><b>'+esc(a.nome)+'</b><div class="q">'+esc(a.tipo||'')+' · poder '+String(a.poder).replace('.',',')+'</div><div class="q a">Apreendidas: '+ap[id]+'</div></div></div>'; });
+      h+='</div>'; }
+  }
+  h+='<div class="sec">Equipamento</div><div class="grade">';
   D.EQUIP.filter(e=>!e.so||(e.so==='policia')===(F.tipo==='policia')).forEach(e=>{ const t=F.eq[e.id]||0; h+='<div class="arma"><img src="'+e.img+'" alt="'+esc(e.nome)+'" loading="lazy"><div class="in"><b>'+esc(e.nome)+'</b><div class="q">'+esc(e.desc)+' Tem '+t+'.</div><div class="q a">'+R$(e.preco)+'</div><button class="bt sm pri" data-act="comprar" data-id="'+e.id+'">Comprar</button>'+(e.preco<5000?'<button class="bt sm" data-act="comprar" data-id="'+e.id+'" data-q="5">Comprar 5</button>':'')+'</div></div>'; });
   return h+'</div>';
 }
@@ -316,6 +369,9 @@ function htmlDiplo(){
     h+='<div class="sub">As facções oferecem arrego para a PM não entrar nas comunidades delas. Aceitar dá dinheiro todo dia, mas cada esquema aumenta a chance da Corregedoria pegar.</div><div class="sec">Ofertas</div>';
     S.facs.filter(o=>o.id!==F.id&&o.viva).forEach(o=>{ const on=!!F.esquema[o.id], of=F.esquema[o.id]||F.ofertas[o.id];
       h+='<div class="card"><div class="lin"><img class="foto" style="--fc:'+o.cor+'" src="'+foto(o.foto)+'"><div class="grow"><div class="nm">'+esc(o.nome)+'</div><div class="sub">'+G.terrsDe(o.id).length+' comunidades · '+(of?(on?'pagando ':'oferece ')+R$(of)+'/dia':'sem oferta agora')+'</div></div>'+(of?'<button class="bt sm '+(on?'':'amb')+'" data-act="esquema" data-f="'+o.id+'" data-on="'+(on?0:1)+'">'+(on?'Cortar':'Aceitar')+'</button>':'')+'</div></div>'; });
+    h+='<div class="sec">Ajudar uma facção numa invasão</div><div class="sub" style="margin-bottom:6px">Uma facção paga para a PM enfraquecer uma comunidade rival antes de ela invadir. O valor é bem maior que o arrego semanal, mas cada esquema aumenta o risco de Corregedoria, derruba a confiança pública e deixa a facção atacada hostil à PM.</div>';
+    h+='<button class="bt amb full" data-act="proporApoio">Propor esquema: escolher facção, alvo e preço</button>';
+    const k=(S.corrup&&S.corrup.policia)||0; if(k) h+='<div class="sub" style="margin-top:6px">Esquemas de invasão feitos: '+k+' · escândalos: '+((S.corrup&&S.corrup.escandalos)||0)+'</div>';
     return h;
   }
   h+='<div class="sec">Facções</div>';
@@ -331,7 +387,7 @@ function htmlDiplo(){
 function htmlJornal(n){
   const S=G.S; const L=S.jornal.slice(-n).reverse(); let h='', dia=-1;
   L.forEach(x=>{ if(x.dia!==dia){ dia=x.dia; h+='<div class="sec">Dia '+dia+' · '+dataDo(dia)+'</div>'; }
-    h+='<div class="news"><img src="'+imgObj(x.img||({operacao:'caveirao',invasao:'barricada',upp:'bope',arrego:'dinheiro',esquema:'dinheiro',corregedoria:'bope',diplomacia:'dinheiro',guerra:'barricada',presos:'soldado'}[x.tipo]||'soldado'))+'" alt=""><div><p>'+esc(x.txt)+'</p>'+(x.t!=null?'<small><a href="#" data-act="verT" data-i="'+x.t+'" style="color:#bdb9ae">Ver no mapa</a></small>':'')+'</div></div>'; });
+    h+='<div class="news"><img src="'+imgObj(x.img||({pacote:'caveirao',operacao:'caveirao',invasao:'barricada',upp:'bope',arrego:'dinheiro',esquema:'dinheiro',corregedoria:'bope',diplomacia:'dinheiro',guerra:'barricada',presos:'soldado'}[x.tipo]||'soldado'))+'" alt=""><div><p>'+esc(x.txt)+'</p>'+(x.t!=null?'<small><a href="#" data-act="verT" data-i="'+x.t+'" style="color:#bdb9ae">Ver no mapa</a></small>':'')+'</div></div>'; });
   return h||'<div class="sub">Nada ainda.</div>';
 }
 /* ---------------- dia ---------------- */
@@ -358,6 +414,20 @@ function processarPendentes(fim){
       ops:[{t:'Trocar tiro',cls:'pri',fn:()=>{ som('tiroteio',1.5); const r=G.resolverPendente('trocar'); setTimeout(()=>{ mostrarOperacao(r,()=>processarPendentes(fim)); },700); }},
            {t:'Esconder tudo (perde carga)',fn:()=>{ const r=G.resolverPendente('esconder'); toast('A polícia levou '+R$(r.perda)+' em carga.'); processarPendentes(fim); }},
            {t:'Pagar na hora ('+R$(p.custo)+')',cls:'amb',fn:()=>{ const r=G.resolverPendente('pagar'); if(r&&r.pago){ som('dinheiro'); toast('Pago. A viatura foi embora.'); processarPendentes(fim); } else { som('tiroteio',1.5); setTimeout(()=>mostrarOperacao(r,()=>processarPendentes(fim)),700); } }}],fixo:true});
+  } else if(p.tipo==='ofertaApoio'){
+    const S2=G.S, F=S2.facs[p.pagador], dono=S2.t[p.alvo].d; const k=((S2.corrup&&S2.corrup.policia)||0)+1;
+    const risco=Math.round(Math.min(.6,.06+.07*(k-1))*100);
+    modal({img:'img/obj/dinheiro.webp',tit:'Proposta de '+F.nome,
+      corpo:'<div class="lin"><img class="foto" style="--fc:'+F.cor+'" src="'+foto(F.foto)+'"><div class="grow"><b>'+esc(F.chefe)+'</b><div class="sub">'+esc(F.nome)+'</div></div></div>'+
+        '<p>'+esc(F.nome)+' oferece <b class="a">'+R$(p.preco)+'</b> para a PM entrar antes em <b>'+esc(T[p.alvo].n)+'</b> ('+esc(dono<0?'independente':S2.facs[dono].nome)+') e enfraquecer a defesa. Depois eles invadem.</p>'+
+        '<p class="sub">Arrego semanal de referência nessa área: '+R$(G.custoArrego(p.pagador,T[p.alvo].b))+'. Risco de a Corregedoria pegar este esquema: '+risco+'%. Também derruba a confiança pública'+(dono>=0?' e deixa '+esc(S2.facs[dono].sigla)+' hostil à PM':'')+'.</p>',
+      ops:[{t:'Aceitar '+R$(p.preco),cls:'amb',fn:()=>{ const r=G.resolverPendente('aceitar'); som('dinheiro'); mostrarApoio(r,p,()=>processarPendentes(fim)); }},
+           {t:'Recusar',fn:()=>{ G.resolverPendente('recusar'); processarPendentes(fim); }}],fixo:true});
+  } else if(p.tipo==='pacote'){
+    modal({img:'img/obj/caveirao.webp',tit:'Pacote do Estado',
+      corpo:'<p>O governo mandou armas e equipamento para a PM.'+(p.cortado?' <span class="r">O pacote veio cortado por causa das denúncias de corrupção.</span>':'')+'</p><div class="grade">'+
+        p.itens.map(it=>'<div class="arma"><img src="'+it.img+'" alt=""><div class="in"><b>'+esc(it.nome)+'</b><div class="q a">'+it.q+'</div></div></div>').join('')+'</div><p class="sub" style="margin-top:8px">O tamanho do pacote depende do desempenho: apreensões e UPPs, menos escândalos.</p>',
+      ops:[{t:'Receber',cls:'pri',fn:()=>{ G.resolverPendente(0); processarPendentes(fim); }}],fixo:true});
   } else if(p.tipo==='evento'){
     modal({img:imgObj(p.img),tit:p.tit,corpo:'<p>'+esc(p.txt)+'</p>',ops:p.ops.map((t,k)=>({t,cls:k===0?'pri':'',fn:()=>{ const r=G.resolverPendente(k); toast(r.msg); atualizarHud(); processarPendentes(fim); }})),fixo:true});
   }
@@ -366,8 +436,19 @@ function mostrarOperacao(r,depois){
   if(!r||!r.operacao){ depois(); return; }
   M.atualizar(); atualizarHud();
   const c='<p>'+(r.venceu?'A polícia dominou '+esc(T[r.t].n)+'.':'Seus soldados seguraram '+esc(T[r.t].n)+'.')+'</p><div class="placar"><div><b>Sua tropa</b><small>'+pl(r.perdasD.m,'morto','mortos')+' · '+pl(r.perdasD.f,'ferido','feridos')+' · '+pl(r.perdasD.p,'preso','presos')+'</small></div><div><b>Polícia</b><small>'+pl(r.pm.m,'policial morto','policiais mortos')+' · '+pl(r.pm.f,'ferido','feridos')+'</small></div></div>'+
-    (r.venceu?'<p class="sub">'+r.armas+' armas apreendidas'+(r.din?', '+R$(r.din)+' levados':'')+(r.vaporesPresos?', '+r.vaporesPresos+' '+nomeVapores(G.S.jog)+' presos':'')+(r.gerentePreso?', gerente preso':'')+'. '+(r.upp?'A PM instalou uma UPP. A comunidade não é mais sua.':'A comunidade fica ocupada por alguns dias.')+'</p>':'<p class="sub">A área vai continuar quente.</p>');
+    (r.apreendidas&&r.apreendidas.length?'<p class="sub"><b>Apreensão da polícia:</b> '+esc(G.textoArmas(r.apreendidas))+'.</p>':'')+(r.venceu?'<p class="sub">'+(r.apreendidas&&r.apreendidas.length?'':r.armas+' armas apreendidas')+(r.din?', '+R$(r.din)+' levados':'')+(r.vaporesPresos?', '+r.vaporesPresos+' '+nomeVapores(G.S.jog)+' presos':'')+(r.gerentePreso?', gerente preso':'')+'. '+(r.upp?'A PM instalou uma UPP. A comunidade não é mais sua.':'A comunidade fica ocupada por alguns dias.')+'</p>':'<p class="sub">A área vai continuar quente.</p>');
   modal({img:r.venceu?'img/obj/bope.webp':'img/obj/barricada.webp',tit:r.venceu?'Operação: perdeu':'Operação: segurou',corpo:c,ops:[{t:'Ok',cls:'pri',fn:depois}],fixo:true});
+}
+function mostrarApoio(r,p,depois){
+  M.atualizar(); atualizarHud();
+  if(!r||!r.ok){ toast((r&&r.msg)||'Não deu.'); depois&&depois(); return; }
+  const F=G.S.facs[p.pagador]; const b=r.bat||{}, inv=r.inv||{};
+  let c='<p>'+esc(F.nome)+' pagou <b class="a">'+R$(r.preco)+'</b>. A PM entrou antes em <b>'+esc(T[p.alvo].n)+'</b>: '+pl(b.perdas.m,'morto','mortos')+', '+pl(b.perdas.p,'preso','presos')+'.</p>';
+  if(b.apreendidas&&b.apreendidas.length) c+='<p><b>Apreensão:</b> '+esc(G.textoArmas(b.apreendidas))+' <span class="sub">(foi para o arsenal da PM)</span></p>';
+  c+='<p>'+(inv.ok?(inv.venceu?esc(F.nome)+' invadiu logo depois e tomou '+esc(T[p.alvo].n)+'.':esc(F.nome)+' tentou invadir depois e não conseguiu.'):esc(F.nome)+' não tinha tropa perto para invadir.')+'</p>';
+  if(r.risco&&r.risco.corregedoria) c+='<p class="r"><b>A Corregedoria descobriu o esquema.</b> Você perdeu '+R$(r.risco.perda)+' e o próximo pacote do Estado vem cortado.</p>';
+  else c+='<p class="sub">Esquema número '+((r.risco&&r.risco.k)||1)+'. O risco de escândalo aumenta a cada esquema.</p>';
+  modal({img:r.risco&&r.risco.corregedoria?'img/obj/bope.webp':'img/obj/caveirao.webp',tit:'Esquema cumprido',corpo:c,ops:[{t:'Ok',cls:'pri',fn:depois}],fixo:true});
 }
 function resumoDia(dia,perdidas){
   const S=G.S,F=J(); const hoje=S.jornal.filter(x=>x.dia===dia);
@@ -375,7 +456,7 @@ function resumoDia(dia,perdidas){
   const outros=hoje.filter(x=>!meus.includes(x)).slice(-5);
   let c='<div class="kv"><div><small>Entrou</small><b class="g">'+R$(F.ultRec||0)+'</b></div><div><small>Folha</small><b class="r">'+R$(F.ultFolha||0)+'</b></div><div><small>Caixa</small><b>'+R$(F.caixa)+'</b></div></div>';
   if(perdidas.length) c+='<p class="r"><b>Perdeu: '+esc(perdidas.map(i=>T[i].n).join(', '))+'</b></p>';
-  const linha=x=>'<div class="news"><img src="'+imgObj(x.img||({operacao:'caveirao',invasao:'barricada',upp:'bope'}[x.tipo]||'soldado'))+'" alt=""><div><p>'+esc(x.txt)+'</p></div></div>';
+  const linha=x=>'<div class="news"><img src="'+imgObj(x.img||({pacote:'caveirao',operacao:'caveirao',invasao:'barricada',upp:'bope'}[x.tipo]||'soldado'))+'" alt=""><div><p>'+esc(x.txt)+'</p></div></div>';
   if(meus.length) c+='<div class="sec">Com você</div>'+meus.map(linha).join('');
   if(outros.length) c+='<div class="sec">Pela cidade</div>'+outros.map(linha).join('');
   if(!meus.length&&!outros.length) c+='<p class="sub">Dia calmo.</p>';

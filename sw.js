@@ -1,5 +1,5 @@
-const V='ddm-v6';
-const ARQ=['./','index.html','css/style.css?v=6','js/vendor/leaflet.css?v=6','js/vendor/leaflet.js?v=6','js/territorios.js?v=6','js/dados.js?v=6','js/motor.js?v=6','js/som.js?v=6','js/mapa.js?v=6','js/ui.js?v=6','manifest.json','icon-192.png','img/fundo.webp',
+const V='ddm-v7';
+const ARQ=['./','index.html','css/style.css?v=7','js/vendor/leaflet.css?v=7','js/vendor/leaflet.js?v=7','js/territorios.js?v=7','js/dados.js?v=7','js/motor.js?v=7','js/som.js?v=7','js/mapa.js?v=7','js/ui.js?v=7','manifest.json','icon-192.png','img/fundo.webp',
 'img/obj/dinheiro.webp','img/obj/soldado.webp','img/obj/caveirao.webp','img/obj/bope.webp','img/obj/barricada.webp','img/obj/helicoptero.webp','img/obj/blindado.webp',
 'img/armas/pistola380.webp','img/armas/glock.webp','img/armas/doze.webp','img/armas/sub.webp','img/armas/ar15.webp','img/armas/ak47.webp','img/armas/fal.webp','img/armas/ponto50.webp','img/armas/granada.webp','img/armas/colete.webp','img/armas/radio.webp','img/armas/drone.webp',
 'img/chefes2/c1.webp','img/chefes2/c2.webp','img/chefes2/c3.webp','img/chefes2/c4.webp','img/chefes2/c5.webp','img/chefes2/c6.webp','img/chefes2/c7.webp','img/chefes2/c8.webp','img/chefes2/c9.webp','img/chefes2/c10.webp',
