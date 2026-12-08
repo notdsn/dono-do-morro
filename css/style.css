@@ -234,3 +234,33 @@ input[type=range]{width:100%;accent-color:var(--red2);height:30px}
 .chip.qg{background:#4a1612;color:#ffb3a8}
 .hud-chefe>span{min-width:0;flex:1;overflow:hidden}
 .hud-dia{flex:none}
+/* v3: invasão controlada */
+.rotas{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.rota{display:flex;gap:10px;text-align:left;background:#17191d;border:1px solid #33373f;border-radius:12px;padding:8px;color:var(--tx,#eee);align-items:stretch}
+.rota img{width:92px;height:92px;object-fit:cover;border-radius:8px;flex:none}
+.rota b{display:block;font:700 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.rota small{display:block;color:#bdb9ae;font-size:12.5px;line-height:1.35;margin-top:2px}
+.rota span{display:block;font-size:12.5px;font-weight:700;margin-top:5px}
+.rota:active{border-color:#d4392b}
+.rota.bloq{opacity:.5}
+.cb-top{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.cb-top div{background:#17191d;border:1px solid #2c3037;border-radius:9px;padding:6px 8px}
+.cb-top small{display:block;color:#9a968c;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+.cb-top b{font:700 19px Oswald,sans-serif}
+.cb-ctrl .cb-l{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.cb-ctrl .barra{position:relative;height:12px;background:#2a2d33;border-radius:6px;overflow:hidden;margin:5px 0 3px}
+.cb-ctrl .barra i{display:block;height:100%;background:linear-gradient(90deg,#9e1c14,#e05a2b);transition:width .4s}
+.cb-ctrl .barra em{position:absolute;top:0;bottom:0;width:2px;background:#fff8}
+.cb-ctrl small{color:#9a968c;font-size:11.5px}
+.cb-log{margin:10px 0;min-height:60px}
+.cb-log p{margin:0 0 5px;font-size:13.5px;color:#9a968c;line-height:1.4}
+.cb-log p.ult{color:#eee;font-weight:600}
+.cb-log p.g.ult{color:#8fe08f}.cb-log p.r.ult{color:#ff7a6b}.cb-log p.a.ult{color:#f1c25b}
+.cb-ops{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cb-ops button{background:#1d2026;border:1px solid #3a3f48;border-radius:10px;padding:9px 10px;text-align:left;color:#eee}
+.cb-ops button b{display:block;font:700 15px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.cb-ops button small{display:block;color:#a9a59b;font-size:11.5px;margin-top:1px}
+.cb-ops button.pri{background:linear-gradient(#c8352a,#8f1b13);border-color:#ff6a55}.cb-ops button.pri small{color:#ffd9d3}
+.cb-ops button.amb{border-color:#d6a12b}
+.cb-ops button.rec{grid-column:1/-1;background:#121417}
+.cb-ops button{display:block;width:100%}

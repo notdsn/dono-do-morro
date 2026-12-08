@@ -246,12 +246,12 @@ function modalInvadir(i){
       (pol?'':'<p class="sub">Saem de: '+esc(orig.map(j=>T[j].n+' ('+S.t[j].sol+')').join(', '))+'</p>')+
       '<div class="chance" id="ivP">-</div><div style="text-align:center" class="sub">chance de vitória</div><div style="text-align:center;font-weight:700;margin-top:8px" id="ivQ"></div><input type="range" id="ivR" min="1" max="'+max+'" value="'+n+'">'+
       '<p class="sub">Arsenal: poder médio '+G.poderMedio(F.id).toFixed(1).replace('.',',')+(gran?' · granadas':'')+((F.eq.drone||0)>0?' · drone':'')+((F.eq.blindado||0)>0?' · picape blindada':'')+((F.eq.caveirao||0)>0&&pol?' · caveirão':'')+((F.eq.helicoptero||0)>0&&pol?' · helicóptero':'')+'</p>',
-    ops:[{t:pol?'Subir o morro':'Invadir',cls:'pri',fn:()=>executarInvasao(i,n)}].concat(!pol&&!G.temApoioJog(i)&&!G.ehPolicia(dono)?[{t:'Pagar o '+BAT[T[i].b].n+' para apoiar (a partir de '+R$(Math.round(G.precoApoio(F.id,i)*.5/1000)*1000)+')',cls:'amb',fn:()=>setTimeout(()=>modalApoioBatalhao(i,n),50)}]:[]).concat([{t:'Cancelar',fn:()=>{}}])});
+    ops:[{t:(pol?'Subir o morro':'Invadir')+': escolher a entrada',cls:'pri',fn:()=>{ if(window.COMBATE) setTimeout(()=>COMBATE.escolherRota(i,n),50); else executarInvasao(i,n); }},{t:'Resolver automático',fn:()=>executarInvasao(i,n)}].concat(!pol&&!G.temApoioJog(i)&&!G.ehPolicia(dono)?[{t:'Pagar o '+BAT[T[i].b].n+' para apoiar (a partir de '+R$(Math.round(G.precoApoio(F.id,i)*.5/1000)*1000)+')',cls:'amb',fn:()=>setTimeout(()=>modalApoioBatalhao(i,n),50)}]:[]).concat([{t:'Cancelar',fn:()=>{}}])});
   if(!pol&&G.temApoioJog(i)) $('#mCaixa .mcorpo').insertAdjacentHTML('beforeend','<p class="g"><b>O batalhão já enfraqueceu este alvo.</b> Seu ataque está 30% mais forte.</p>');
   $('ivR').oninput=e=>{ n=+e.target.value; atual(); }; atual();
 }
-function executarInvasao(i,n){
-  const F=J(); const res=G.invadir(F.id,i,n);
+function executarInvasao(i,n,ctl){
+  const F=J(); const res=G.invadir(F.id,i,n,undefined,ctl); if(res.ok&&ctl){ res.rodadas=ctl.rodadas; res.como=ctl.como; res.ctrl=ctl.ctrl; }
   if(!res.ok){ toast(res.msg||'Não deu.'); return; }
   som('tiroteio',Math.min(2,n/15)); M.efeito(i,F.tipo==='policia'?'operacao':'tiro');
   setTimeout(()=>{ if(res.venceu) som('vitoria'); mostrarResultado(res); },900);
@@ -261,7 +261,7 @@ function executarInvasao(i,n){
 function mostrarResultado(res){
   const F=J(), i=res.alvo, pol=F.tipo==='policia';
   const tit=res.venceu?(pol?'Operação concluída':'Morro tomado'):(pol?'Operação recuada':'Invasão repelida');
-  let c='<p>'+(res.venceu?(pol?'A tropa dominou '+esc(T[i].n)+'.':esc(T[i].n)+' agora é sua.'):'O bonde de '+esc(T[i].n)+' segurou a invasão.')+'</p>';
+  let c=(res.rota&&G.ROTAS?'<p class="sub">Entrada: '+esc(pol?G.ROTAS[res.rota].np:G.ROTAS[res.rota].n)+' · '+pl(res.rodadas||0,'rodada','rodadas')+' · controle '+(res.ctrl||0)+'%'+(res.como==='recuou'?' · você mandou recuar':(res.como==='fugiram'?' · a contenção fugiu':''))+'</p>':'')+'<p>'+(res.venceu?(pol?'A tropa dominou '+esc(T[i].n)+'.':esc(T[i].n)+' agora é sua.'):'O bonde de '+esc(T[i].n)+' segurou a invasão.')+'</p>';
   c+='<div class="placar"><div><b>Sua tropa</b><small>'+pl(res.perdasA.m,'morto','mortos')+' · '+pl(res.perdasA.f,'ferido','feridos')+''+(res.perdasA.p?' · '+pl(res.perdasA.p,'preso','presos')+'':'')+'</small></div><div><b>'+esc(res.def<0?'Bonde local':G.S.facs[res.def].sigla==='EU'?'Você':G.S.facs[res.def].sigla)+'</b><small>'+pl(res.perdasD.m,'morto','mortos')+' · '+pl(res.perdasD.f,'ferido','feridos')+''+(res.perdasD.p?' · '+pl(res.perdasD.p,'preso','presos')+'':'')+'</small></div></div>';
   if(pol&&res.apreendidas&&res.apreendidas.length) c+='<p><b>Apreensão:</b> '+esc(G.textoArmas(res.apreendidas))+'. <span class="sub">Foram para o arsenal da PM (aba Arsenal, Apreendidas) e podem ser usadas nas próximas operações.'+(res.grat?' Gratificação: '+R$(res.grat)+'.':'')+'</span></p>';
   else if(res.armasPegas) c+='<p>'+(pol?res.armasPegas+' armas apreendidas.':'Vocês pegaram '+res.armasPegas+' armas'+(res.dinheiro?' e '+R$(res.dinheiro)+' do caixa deles':'')+'.')+'</p>';
@@ -499,7 +499,7 @@ function ajuda(){
 M.init('mapa');
 window.addEventListener('resize',()=>M.invalidar());
 inicio();
-window.UI={passarDia,abrirAba,abrirFicha,modal,toast,mostrarApoio,processarPendentes,
+window.UI={passarDia,abrirAba,abrirFicha,modal,toast,executarInvasao,mostrarApoio,processarPendentes,
   atualizar:()=>{ atualizarHud(); M.atualizar(); if(fichaI>=0) renderFicha(); if(aba!=='mapa') renderAba(); },
   verNoMapa:i=>{ abrirAba('mapa'); M.focar(i,14); abrirFicha(i); }};
 })();
