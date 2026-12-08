@@ -159,6 +159,7 @@ function atualizarHud(){
 }
 /* ---------------- ficha da comunidade ---------------- */
 M.onClique=i=>{ som('clique'); abrirFicha(i); };
+M.onVazio=()=>{ if(fichaI>=0) fecharFicha(); };
 function botoesDia(){ const ver=aba==='mapa'&&fichaI<0; $('btDia').classList.toggle('oculto',!ver); $('btAuto').classList.toggle('oculto',!ver); }
 function abrirFicha(i){ fichaI=i; M.selecionar(i); renderFicha(); $('ficha').classList.remove('oculto'); botoesDia(); }
 function fecharFicha(){ fichaI=-1; $('ficha').classList.add('oculto'); M.selecionar(-1); botoesDia(); }

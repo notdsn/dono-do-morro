@@ -29,6 +29,7 @@ M.init=function(el){
     rotulos.push(lb);
   });
   map.on('zoomend',atualizarRotulos);
+  map.on('click',()=>{ if(!escolha&&M.onVazio) M.onVazio(); });
   M.atualizar(); atualizarRotulos();
   return map;
 };
