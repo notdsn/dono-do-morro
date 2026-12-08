@@ -3,68 +3,74 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#07090d">
+<meta name="theme-color" content="#07080a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Dono do Morro">
-<meta name="description" content="Estratégia no mapa do Rio com as comunidades reais: escolha sua facção, a milícia ou a polícia e domine a cidade.">
+<meta name="description" content="Comece de baixo numa comunidade real do Rio, monte sua tropa, pague o arrego e cresça até virar dono da cidade.">
 <meta property="og:title" content="Dono do Morro — o Rio tem dono">
-<meta property="og:description" content="Estratégia no mapa do Rio com as comunidades reais. Facção, milícia ou polícia: quem vai mandar na cidade?">
+<meta property="og:description" content="Mapa real do Rio com as comunidades de verdade. Tráfico, milícia ou polícia: quem vai mandar na cidade?">
 <meta property="og:image" content="https://notdsn.github.io/dono-do-morro/icon-512.png">
 <title>Dono do Morro</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="js/vendor/leaflet.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
-<canvas id="mapa"></canvas>
+<div id="mapa"></div>
 
 <div id="hud" class="oculto">
   <div class="hud-l1">
-    <button id="hudFac" class="hud-fac"><i id="hudCor"></i><span><b id="hudNome">—</b><small id="hudTipo"></small></span></button>
-    <div class="hud-dia"><b id="hudDia">Dia 1</b><small id="hudSem">semana 1</small></div>
-    <button id="btAuto" class="hud-auto" aria-label="Passar os dias sozinho">▶▶</button>
+    <button id="hudChefe" class="hud-chefe"><img id="hudFoto" alt=""><span><b id="hudNome">—</b><small id="hudPat"></small></span></button>
+    <div class="hud-dia"><b id="hudDia">Dia 1</b><small id="hudData"></small></div>
+    <button id="btMenu" class="bt-ic" aria-label="Menu"></button>
   </div>
-  <div class="hud-l2" id="hudRec"></div>
-</div>
-<button id="missao" class="missao oculto"></button>
-<div id="botoesMapa" class="oculto"><button id="zMais" aria-label="Aproximar">+</button><button id="zMenos" aria-label="Afastar">−</button><button id="zCasa" aria-label="Ver meu território">⌂</button></div>
-<div id="modoBar" class="modo-bar oculto"><span id="modoTxt"></span><button id="modoX">Cancelar</button></div>
-<button id="btDia" class="bt-dia oculto"><span>PRÓXIMO DIA</span><b>▶</b></button>
-<div id="sheet" class="sheet oculto"><div class="alca"></div><div id="sheetC"></div></div>
-<div id="painel" class="painel oculto"><div class="painel-top"><h2 id="painelT"></h2><button class="x" id="painelX" aria-label="Fechar">✕</button></div><div id="painelC" class="painel-c"></div></div>
-<nav id="nav" class="oculto">
-  <button data-p="mapa" class="ativo"><i>🗺️</i><span>Mapa</span></button>
-  <button data-p="faccao"><i>👑</i><span id="navFac">Facção</span><em id="bFac" class="badge oculto"></em></button>
-  <button data-p="diplo"><i>🤝</i><span>Diplomacia</span><em id="bDiplo" class="badge oculto"></em></button>
-  <button data-p="noticias"><i>📰</i><span>Notícias</span><em id="bNews" class="badge oculto"></em></button>
-  <button data-p="menu"><i>☰</i><span>Menu</span></button>
-</nav>
-<div id="toasts"></div>
-<div id="modal" class="modal oculto"><div class="modal-c" id="modalC"></div></div>
-
-<div id="inicio" class="inicio">
-  <div class="inicio-fundo"></div>
-  <div class="inicio-c">
-    <div class="logo"><small>O RIO TEM DONO</small><h1>DONO<br>DO MORRO</h1><div class="logo-sub">Rocinha · Alemão · Maré · Cidade de Deus · Jacarezinho · e mais 70</div></div>
-    <p class="inicio-txt">Escolha sua facção, a milícia ou a polícia. Conquiste as comunidades do Rio, faça alianças, mande olheiros e não deixe o calor subir demais.</p>
-    <div class="inicio-bts">
-      <button id="btContinuar" class="bt bt-ouro oculto">Continuar</button>
-      <button id="btNovo" class="bt bt-ouro">Novo jogo</button>
-      <button id="btComo" class="bt">Como jogar</button>
-    </div>
-    <p class="aviso">Obra de ficção. Facções, chefes e notícias são inventados. As comunidades são reais e aparecem só como cenário, em posições aproximadas.</p>
+  <div class="hud-l2">
+    <div class="rec din"><img src="img/obj/dinheiro.webp" alt=""><span><b id="hudCaixa">R$ 0</b><small id="hudSaldo"></small></span></div>
+    <div class="rec"><img src="img/obj/soldado.webp" alt=""><span><b id="hudTropa">0</b><small id="hudTropaS">tropa</small></span></div>
+    <div class="rec"><img src="img/armas/ar15.webp" alt=""><span><b id="hudForca">0</b><small>poder</small></span></div>
+    <div class="rec"><img src="img/obj/caveirao.webp" alt=""><span><b id="hudCalor">0</b><small><span class="termo"><i id="hudCalorB"></i></span></small></span></div>
   </div>
 </div>
-<div id="escolha" class="escolha oculto"></div>
 
-<script src="js/mapa-dados.js?v=2"></script>
-<script src="js/jogo.js?v=2"></script>
-<script src="js/som.js?v=2"></script>
-<script src="js/mapa.js?v=2"></script>
-<script src="js/ui.js?v=2"></script>
-<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<div id="mapCtl" class="oculto">
+  <button id="zMais" aria-label="Aproximar">+</button>
+  <button id="zMenos" aria-label="Afastar">&minus;</button>
+  <button id="btEstilo" aria-label="Trocar mapa"></button>
+  <button id="btMinhas" aria-label="Minhas comunidades"></button>
+</div>
+<button id="btAuto" class="bt-ic oculto" aria-label="Passar dias automático"></button>
+<button id="btDia" class="oculto"></button>
+
+<nav id="nav" class="oculto"></nav>
+<section id="painel" class="oculto"><header><h2 id="pTit"></h2><button id="pFechar" class="bt-ic" aria-label="Fechar"></button></header><div class="corpo" id="pCorpo"></div></section>
+<section id="ficha" class="oculto"></section>
+<div id="escolhaBar" class="oculto"></div>
+<div id="modal" class="oculto"><div class="caixa" id="mCaixa"></div></div>
+
+<section id="inicio" class="tela">
+  <div class="ini">
+    <div class="logo">Dono<br>do <span>Morro</span></div>
+    <div class="lema">Comece numa boca pequena, monte a tropa, acerte o arrego e cresça até mandar no Rio. Mapa real, comunidades reais.</div>
+    <button id="btContinuar" class="bt amb full oculto">Continuar</button>
+    <button id="btNovo" class="bt pri full">Novo jogo</button>
+    <button id="btAjuda" class="bt full">Como jogar</button>
+    <div class="aviso">Ficção. Facções, chefes e acontecimentos são inventados; só os nomes e limites das comunidades e dos batalhões são reais (IPP/Data.Rio 2022, IBGE 2019, OpenStreetMap). Não faz apologia ao crime. <a href="v1/">Versão antiga (v1)</a></div>
+  </div>
+</section>
+<section id="novo" class="tela oculto"><div class="passo" id="novoCorpo"></div></section>
+<div id="toast"></div>
+
+<script src="js/vendor/leaflet.js?v=3"></script>
+<script src="js/territorios.js?v=3"></script>
+<script src="js/dados.js?v=3"></script>
+<script src="js/motor.js?v=3"></script>
+<script src="js/som.js?v=3"></script>
+<script src="js/mapa.js?v=3"></script>
+<script src="js/ui.js?v=3"></script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>

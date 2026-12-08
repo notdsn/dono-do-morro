@@ -1,16 +1,25 @@
-# Dono do Morro
+# Dono do Morro (v2)
 
-Jogo de estratégia no navegador, em português, feito para celular. Mapa do Rio e da região metropolitana com **75 comunidades reais** (Rocinha, Complexo do Alemão, Maré, Cidade de Deus, Jacarezinho, Vidigal, Penha, Cidade Alta, Vila Kennedy, Rio das Pedras, Jardim Catarina…), em posições aproximadas.
+Jogo de estratégia para celular (PWA) no mapa real do Rio de Janeiro. Você começa com uma boca numa comunidade independente. Daí monta a tropa, paga o arrego dos batalhões e cresça até virar Rei do Rio. Também dá para assumir uma facção, a milícia ou a polícia.
 
-**Jogar:** https://notdsn.github.io/dono-do-morro/
+Jogar: https://notdsn.github.io/dono-do-morro/
+Versão antiga (v1, estilo WAR): https://notdsn.github.io/dono-do-morro/v1/
 
-- Escolha um lado: Comando Rubro, Terceiro Elo, Aliança da Serra (facções), Liga Patriota (milícia), Polícia Militar, ou comece do zero com a sua facção.
-- Estilo WAR: número de armados em cada comunidade, invadir vizinho com chance mostrada, mover pelo território, reforço semanal com bônus por região inteira, cartas ▲■●★ trocadas por reforço.
-- Calor e operações policiais, arrego, apoio do morador, revoltas.
-- Chefes (até 3) com bônus de ataque, defesa, renda, olheiro ou recrutamento.
-- Equipamento especial por lado (granadas, fuzis, drone / blindado / caveirão, helicóptero, tropa de elite).
-- Espionagem: olheiro (revela), X9 (chama operação), racha (a comunidade rompe com o dono).
-- Diplomacia: trégua, aliança, acerto, pedir reforço, proteção para independentes (anexação sem tiro), coalizão contra quem cresce demais.
-- Objetivo secreto, missões guiadas, jornal, medalhas, som, salva no navegador, funciona offline (PWA).
+## Dados reais
+- Mapa: Leaflet 1.9.4, com as imagens de satélite da Esri World Imagery e as camadas de ruas e nomes da Esri. Também há uma opção de mapa de ruas da CARTO/OpenStreetMap.
+- Limites das favelas: IPP/Data.Rio, "Limites de Favelas 2022". São 1.072 favelas, agrupadas por complexo. A Maré e o Alemão foram divididos nas suas comunidades principais.
+- Região metropolitana: IBGE, Aglomerados Subnormais 2019 (Niterói, São Gonçalo e Baixada).
+- Cidade de Deus, Vila Kennedy, Cidade Alta: OpenStreetMap/Nominatim. A área da Cidade Alta é aproximada.
+- Batalhões da PMERJ: as sedes são aproximadas.
+- O mapa tem 220 territórios. Para gerar os dados, rode `tools/build_v2.py`.
 
-Obra de ficção: facções, chefes e notícias são inventados. As comunidades são reais e aparecem só como cenário. Contorno do mapa: malhas do IBGE.
+## Ficção
+Facções, chefes e acontecimentos são inventados. Só são reais os nomes e limites das comunidades e os números dos batalhões. O jogo não faz apologia ao crime.
+
+## Arquivos
+- `js/territorios.js`: dados gerados
+- `js/dados.js`: armas, equipe e facções
+- `js/motor.js`: regras, IA e polícia
+- `js/mapa.js`: mapa Leaflet
+- `js/ui.js`: interface
+- Imagens: `img/armas`, `img/obj`, `img/chefes2` e `img/fundo.webp`. São imagens geradas para o jogo.
