@@ -1,0 +1,2 @@
+{"name":"Dono do Morro","short_name":"Dono do Morro","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#07090d","theme_color":"#07090d","lang":"pt-BR",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
