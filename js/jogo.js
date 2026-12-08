@@ -103,7 +103,7 @@ G.novoJogo = function(op){
       apoio:50,chefe:null,ocup:0,visto:-99,fundada:0};
   });
   if(jog==='nova'){
-    const cand = M.com.filter(c=>c.dono==='independente' && VIZ[c.id].length>=3);
+    const cand = M.com.filter(c=>c.dono==='independente' && VIZ[c.id].filter(x=>AREA[x].dono==='independente').length>=2);
     const ini = pick(cand);
     a[ini.id].dono='nova'; a[ini.id].sold=14; a[ini.id].apoio=70;
     // um vizinho independente vira seu também, para ter onde crescer
