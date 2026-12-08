@@ -344,3 +344,35 @@ body.amanhecer #mapa .leaflet-tile-pane{animation:amanhecer 1.2s ease}
 .rp-z small{display:block;color:#bdb9ae;font-size:12.5px}
 .rp-z:not(.rp-f){display:block}
 .rp-f img{width:46px;height:46px;border-radius:8px;object-fit:cover;border:2px solid var(--fc)}
+/* v4 unidades e esquadrões */
+#nav button{letter-spacing:.01em;min-width:0}#nav button span{font-size:9.5px}
+.un-chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.un-chip{display:flex;align-items:center;gap:7px;padding:5px;border-radius:8px;background:var(--p2);border:1px solid var(--ln);text-align:left;color:inherit;min-width:0}
+.un-chip img{width:40px;height:40px;border-radius:6px;object-fit:cover;flex:none}
+.un-chip span{min-width:0;display:flex;flex-direction:column}
+.un-chip b{font-size:12.5px}.un-chip small{font-size:10.5px;color:#9aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.un-chip.on{border-color:var(--amb);background:#3a2e10;box-shadow:0 0 0 1px var(--amb) inset}
+.un-chip.off{opacity:.45}
+.un-res{display:flex;justify-content:space-between;margin-top:8px;font-size:13px}
+.un-card{background:var(--p1);border:1px solid var(--ln);border-radius:10px;padding:10px;margin-bottom:9px}
+.un-card.off{opacity:.8}
+.un-top{display:flex;gap:10px;margin-bottom:7px}
+.un-top img{width:118px;height:88px;object-fit:cover;border-radius:8px;flex:none}
+.un-top img.sq{width:72px;height:72px}
+.un-tt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.un-tt b{font:700 17px Oswald,sans-serif;letter-spacing:.03em}
+.un-tt small{color:#9aa;font-size:11.5px}
+.un-tt em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--amb)}
+.un-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.un-kv div{background:var(--p2);border-radius:6px;padding:5px 6px;min-width:0}
+.un-kv small{display:block;font-size:10px;color:#9aa}.un-kv b{font-size:12.5px}
+.un-bars{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:5px 8px;margin-top:8px;font-size:11.5px;color:#aab}
+.un-bars .barra i{background:linear-gradient(90deg,#2f8f3f,#8fe08f)}
+.un-bars .barra.r i{background:linear-gradient(90deg,#ffb300,#ff3d00)}
+.eq-emb{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.eq-emb button,.eq-lid button{padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none}
+.eq-emb button.on,.eq-lid button.on{border-color:var(--amb)}
+.eq-emb img,.eq-lid img{width:100%;display:block;aspect-ratio:1}
+.eq-lid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.eq-in{width:100%;height:40px;border-radius:8px;background:var(--p2);border:1px solid var(--ln);color:inherit;padding:0 10px;font-size:15px}
+.chip.eq{background:#2c2440;color:#d8c8ff}

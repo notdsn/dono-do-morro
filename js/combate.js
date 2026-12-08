@@ -49,9 +49,10 @@ function poder(){ const F=G.jog(); const pv=G.previsao(F.id,st.i,Math.max(1,st.A
 function est(q){ if(st.ver) return String(q); if(q<=2) return '0 a 3'; return Math.max(0,Math.round(q*.75))+' a '+Math.round(q*1.3); }
 function itens(){ const F=G.jog(),P=pol(),L=[]; if((F.eq.granada||0)>=2&&!st.usados.granada) L.push({k:'granada',t:'Granadas ('+Math.min(F.eq.granada,4)+')',d:'abre a barricada'});
   if((F.eq.drone||0)>0&&!st.usados.drone) L.push({k:'drone',t:'Drone',d:'mostra a contenção e dá fôlego'});
-  if(P&&(F.eq.caveirao||0)>0&&!st.usados.blind) L.push({k:'blind',t:'Caveirão',d:'avança protegido'});
+  const TA=window.TATICO&&G._sel&&G._sel.i===st.i?TATICO.opcoes(st):[]; TA.forEach(x=>L.push(x)); const temU=TA.some(x=>x.k==='u:bope'||x.k==='u:gam');
+  if(P&&!temU&&(F.eq.caveirao||0)>0&&!st.usados.blind) L.push({k:'blind',t:'Caveirão',d:'avança protegido'});
   if(!P&&(F.eq.blindado||0)>0&&!st.usados.blind) L.push({k:'blind',t:'Picape blindada',d:'avança protegido'});
-  if(P&&(F.eq.helicoptero||0)>0&&!st.usados.heli) L.push({k:'heli',t:'Helicóptero',d:'atira do alto'});
+  if(P&&!temU&&(F.eq.helicoptero||0)>0&&!st.usados.heli) L.push({k:'heli',t:'Helicóptero',d:'atira do alto'});
   return L; }
 function chanceFlanco(q){ return clamp((.3+.45*q+(st.rota==='mata'?.15:(st.rota==='frentes'?.1:0)))*G.mod('flanco',G.S.jog),.1,.92); }
 function render(){
@@ -70,7 +71,7 @@ function render(){
   document.querySelectorAll('#mCaixa .cb-ops button').forEach(b=>b.onclick=()=>{ som('clique'); acao(b.dataset.a,b.dataset.it); });
 }
 const REACAO=['A contenção respondeu do alto da laje.','Rajada vinda da caixa d’água.','Os olheiros soltaram fogos: a área toda sabe.','A contenção recuou para o beco de cima.','Tiro vindo de uma janela no segundo andar.'];
-function acao(a,it){
+function acao(a,it){ if(!st) return;
   const F=G.jog(), P=pol(); const pw=poder(), q=pw.q; const g=R(.8,1.2)*st.m; let la=0, ld=0, txt='', c='';
   const nm=P?'a tropa':'o bonde';
   if(a==='recuar'){ la=Math.round(st.A*(st.rota==='mata'?R(.1,.16):R(.03,.07))); st.A-=la; st.log.push({c:'r',t:'Recuo. '+(la?la+' ficaram pelo caminho.':'Todo mundo voltou.')}); return fim(false,'recuou'); }
@@ -84,6 +85,7 @@ function acao(a,it){
     if(it==='granada'){ const u=Math.min(F.eq.granada,4); F.eq.granada-=u; st.usados.granada=1; ld=Math.round(st.D*R(.2,.35)); st.ctrl+=22; txt=u+' granadas abriram a barricada. +22% de controle. '; c='g'; som('explosao'); }
     if(it==='drone'){ st.usados.drone=1; st.ver=true; st.m=1.3; txt='O drone subiu: dá para ver cada homem da contenção. Na próxima rodada vocês entram 30% mais fortes. '; c='g'; som('radio'); }
     if(it==='blind'){ st.usados.blind=1; const dc=Math.round(35*q*g)+8; st.ctrl+=dc; la=Math.round(st.A*R(.01,.03)); ld=Math.round(st.D*R(.08,.15)); txt=(P?'O caveirão':'A picape blindada')+' furou a barricada. +'+dc+'% de controle com poucas baixas. '; c='g'; som('tiroteio',.6); }
+    if(it&&it.indexOf(':')>0&&window.TATICO){ const r=TATICO.usar(it,st,q,g); st.ctrl+=r.ctrl||0; ld=Math.round(r.ld||0); la=Math.round(r.la||0); if(r.m) st.m=r.m; txt=r.txt+(r.ctrl?'+'+Math.round(r.ctrl)+'% de controle. ':''); c=r.c||'g'; som(r.som||'tiroteio',.7); }
     if(it==='heli'){ st.usados.heli=1; ld=Math.round(st.D*R(.15,.25)); st.ctrl+=25; txt='O helicóptero deu cobertura do alto. +25% de controle. '; c='g'; som('tiroteio',.6); }
   }
   la=Math.min(st.A,la); ld=Math.min(st.D,ld); st.A-=la; st.D-=ld; st.ctrl=clamp(st.ctrl,0,100); st.k++;

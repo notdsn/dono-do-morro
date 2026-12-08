@@ -11,6 +11,7 @@ const P={
  tropa:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
  arsenal:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
  diplo:'<path d="M4 12l4-4 4 3 4-3 4 4"/><path d="M8 8 4 12l5 5 3-2 3 2 5-5-4-4"/>',
+ comando:'<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  jornal:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2V5z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/>',
  x:'<path d="M6 6l12 12M18 6 6 18"/>',
  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -123,7 +124,7 @@ function boasVindas(){
     ops:[{t:'Bora',cls:'pri',fn:()=>{}}]});
 }
 function montarNav(){
-  const L=[['mapa','Mapa'],['bocas',ehPol()?'Bases':(ehMil()?'Áreas':'Bocas')],['tropa',ehPol()?'Efetivo':'Tropa'],['arsenal','Arsenal'],['diplo',ehPol()?'Arrego':'Acordos'],['jornal','Jornal']];
+  const L=[['mapa','Mapa'],['bocas',ehPol()?'Bases':(ehMil()?'Áreas':'Bocas')],['tropa',ehPol()?'Efetivo':'Tropa'],['comando','Comando'],['arsenal','Arsenal'],['diplo',ehPol()?'Arrego':'Acordos'],['jornal','Jornal']];
   $('nav').innerHTML=L.map(([k,t])=>'<button data-k="'+k+'" class="'+(k===aba?'on':'')+'">'+ic(k)+'<span>'+t+'</span></button>').join('');
   $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{ som('clique'); abrirAba(b.dataset.k); });
   $('btMenu').innerHTML=ic('menu'); $('btMenu').onclick=menu;
@@ -141,10 +142,10 @@ function abrirAba(k){
   botoesDia();
   if(k==='mapa'){ $('painel').classList.add('oculto'); return; }
   $('painel').classList.remove('oculto');
-  const tit={bocas:ehPol()?'Bases e UPPs':(ehMil()?'Áreas e cobrança':'Bocas e negócios'),tropa:ehPol()?'Efetivo':'Tropa e equipe',arsenal:'Arsenal',diplo:ehPol()?'Arrego e corregedoria':'Acordos e arrego',jornal:'Jornal'}[k];
+  const tit={bocas:ehPol()?'Bases e UPPs':(ehMil()?'Áreas e cobrança':'Bocas e negócios'),tropa:ehPol()?'Efetivo':'Tropa e equipe',arsenal:'Arsenal',comando:ehPol()?'Comando de operações':'Comando e esquadrões',diplo:ehPol()?'Arrego e corregedoria':'Acordos e arrego',jornal:'Jornal'}[k];
   $('pTit').textContent=tit; renderAba();
 }
-function renderAba(){ const c=$('pCorpo'); if(aba==='bocas') c.innerHTML=htmlBocas(); else if(aba==='tropa') c.innerHTML=htmlTropa(); else if(aba==='arsenal') c.innerHTML=htmlArsenal(); else if(aba==='diplo') c.innerHTML=htmlDiplo(); else if(aba==='jornal') c.innerHTML=htmlJornal(60);
+function renderAba(){ const c=$('pCorpo'); if(aba==='bocas') c.innerHTML=htmlBocas(); else if(aba==='tropa') c.innerHTML=htmlTropa(); else if(aba==='arsenal') c.innerHTML=htmlArsenal(); else if(aba==='diplo') c.innerHTML=htmlDiplo(); else if(aba==='jornal') c.innerHTML=htmlJornal(60); else if(aba==='comando'){ if(window.COMANDO){ c.innerHTML=COMANDO.html(); COMANDO.ligar(c,renderAba); } else c.innerHTML=''; }
   c.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>acao(b.dataset.act,b.dataset)); }
 function atualizarHud(){
   const S=G.S,F=J(); if(window.FONE) FONE.badge(); if(window.EVUI){ EVUI.banner(); EVUI.badge(); } if(window.RAPIDO) RAPIDO.hud();
@@ -245,9 +246,10 @@ function modalInvadir(i){
     corpo:'<p class="sub">Defesa: '+esc(nomeDono(dono))+' · '+(dono<0?'bonde local':'soldados')+' '+estimativa(dono<0?S.t[i].def:S.t[i].sol,i)+(dono>=0&&G.rel(F.id,dono)!=='guerra'?' · <span class="r">atacar declara guerra</span>':'')+'</p>'+
       (pol?'':'<p class="sub">Saem de: '+esc(orig.map(j=>T[j].n+' ('+S.t[j].sol+')').join(', '))+'</p>')+
       '<div class="chance" id="ivP">-</div><div style="text-align:center" class="sub">chance de vitória</div><div style="text-align:center;font-weight:700;margin-top:8px" id="ivQ"></div><input type="range" id="ivR" min="1" max="'+max+'" value="'+n+'">'+
-      '<p class="sub">Arsenal: poder médio '+G.poderMedio(F.id).toFixed(1).replace('.',',')+(gran?' · granadas':'')+((F.eq.drone||0)>0?' · drone':'')+((F.eq.blindado||0)>0?' · picape blindada':'')+((F.eq.caveirao||0)>0&&pol?' · caveirão':'')+((F.eq.helicoptero||0)>0&&pol?' · helicóptero':'')+'</p>',
+      '<p class="sub">Arsenal: poder médio '+G.poderMedio(F.id).toFixed(1).replace('.',',')+(gran?' · granadas':'')+((F.eq.drone||0)>0?' · drone':'')+((F.eq.blindado||0)>0?' · picape blindada':'')+((F.eq.caveirao||0)>0&&pol?' · caveirão':'')+((F.eq.helicoptero||0)>0&&pol?' · helicóptero':'')+'</p><div id="ivUni"></div>',
     ops:[{t:(pol?'Subir o morro':'Invadir')+': escolher a entrada',cls:'pri',fn:()=>{ if(window.COMBATE) setTimeout(()=>COMBATE.escolherRota(i,n),50); else executarInvasao(i,n); }},{t:'Resolver automático',fn:()=>executarInvasao(i,n)}].concat(!pol&&!G.temApoioJog(i)&&!G.ehPolicia(dono)?[{t:'Pagar o '+BAT[T[i].b].n+' para apoiar (a partir de '+R$(Math.round(G.precoApoio(F.id,i)*.5/1000)*1000)+')',cls:'amb',fn:()=>setTimeout(()=>modalApoioBatalhao(i,n),50)}]:[]).concat([{t:'Cancelar',fn:()=>{}}])});
   if(!pol&&G.temApoioJog(i)) $('#mCaixa .mcorpo').insertAdjacentHTML('beforeend','<p class="g"><b>O batalhão já enfraqueceu este alvo.</b> Seu ataque está 30% mais forte.</p>');
+  if(window.TATICO&&TATICO.montar) TATICO.montar(i,()=>n,atual);
   $('ivR').oninput=e=>{ n=+e.target.value; atual(); }; atual();
 }
 function executarInvasao(i,n,ctl){
@@ -267,6 +269,8 @@ function mostrarResultado(res){
   else if(res.armasPegas) c+='<p>'+(pol?res.armasPegas+' armas apreendidas.':'Vocês pegaram '+res.armasPegas+' armas'+(res.dinheiro?' e '+R$(res.dinheiro)+' do caixa deles':'')+'.')+'</p>';
   const ops=[{t:'Ok',cls:res.venceu?'pri':'',fn:()=>{ if(G.S.pend.some(p=>p.tipo==='queda'||(window.PEND&&PEND[p.tipo]))) return processarPendentes(()=>{ if(window.FONE) FONE.avisarNovas(); }); if(res.venceu&&!pol){ M.focar(i,14); abrirFicha(i); } if(window.FONE) FONE.avisarNovas(); }}];
   if(pol&&res.venceu&&res.podeOcupar&&G.S.t[i].d!==F.id) ops.unshift({t:'Instalar UPP aqui',cls:'amb',fn:()=>{ const r=G.ocupar(i,F.id,Math.min(F.reserva,8+Math.round(T[i].p/4000))); if(!r.ok) toast(r.msg); else if(r.apreendidas&&r.apreendidas.length) toast('UPP instalada. Apreensão: '+G.textoArmas(r.apreendidas)); G.salvar(); M.atualizar(); atualizarHud(); }});
+  if(pol&&res.venceu&&G.ocuparChoque&&res.uni&&res.uni.includes('choque')&&G.S.t[i].d!==F.id&&!G.S.t[i].choque) ops.unshift({t:'Ocupar com o Choque (vira UPP em 6 dias)',cls:'amb',fn:()=>{ const r=G.ocuparChoque(i); toast(r.ok?'O Choque ocupou a comunidade.':r.msg); M.atualizar(); atualizarHud(); }});
+  if(window.TATICO&&TATICO.resultado) c+=TATICO.resultado(res);
   modal({img:res.venceu?(pol?'img/obj/bope.webp':'img/obj/soldado.webp'):'img/obj/barricada.webp',tit,corpo:c,ops});
 }
 function modalProporApoio(){
@@ -412,10 +416,10 @@ function processarPendentes(fim){
   if(p.tipo==='operacao'){
     som('sirene'); setTimeout(()=>som('radio'),300); M.focar(p.t,13); M.efeito(p.t,'operacao');
     modal({img:p.bope?'img/obj/bope.webp':'img/obj/caveirao.webp',tit:(p.bope?'BOPE subindo':'Polícia subindo'),
-      corpo:'<p>O olheiro avisou no rádio: o '+esc(BAT[p.b].n)+(p.bope?' com o BOPE':'')+' está entrando em <b>'+esc(T[p.t].n)+'</b> com uns '+p.n+' policiais e blindado.</p><p class="sub">Você tem '+S.t[p.t].sol+' soldados lá. O que faz?</p>',
+      corpo:'<p>O olheiro avisou no rádio: o '+esc(BAT[p.b].n)+(p.uni&&p.uni.nomes&&p.uni.nomes.length?' com '+esc(p.uni.nomes.join(', ')):(p.bope?' com o BOPE':''))+' está entrando em <b>'+esc(T[p.t].n)+'</b> com uns '+p.n+' policiais e blindado.</p><p class="sub">Você tem '+S.t[p.t].sol+' soldados lá. O que faz?</p>',
       ops:[{t:'Trocar tiro',cls:'pri',fn:()=>{ som('tiroteio',1.5); const r=G.resolverPendente('trocar'); setTimeout(()=>{ mostrarOperacao(r,()=>processarPendentes(fim)); },700); }},
            {t:'Esconder tudo (perde carga)',fn:()=>{ const r=G.resolverPendente('esconder'); toast('A polícia levou '+R$(r.perda)+' em carga.'); processarPendentes(fim); }},
-           {t:'Pagar na hora ('+R$(p.custo)+')',cls:'amb',fn:()=>{ const r=G.resolverPendente('pagar'); if(r&&r.pago){ som('dinheiro'); toast('Pago. A viatura foi embora.'); processarPendentes(fim); } else { som('tiroteio',1.5); setTimeout(()=>mostrarOperacao(r,()=>processarPendentes(fim)),700); } }}],fixo:true});
+           {t:'Pagar na hora ('+R$(p.custo)+')'+(p.uni&&p.uni.bope?' · o BOPE quase nunca aceita':''),cls:'amb',fn:()=>{ const r=G.resolverPendente('pagar'); if(r&&r.pago){ som('dinheiro'); toast('Pago. A viatura foi embora.'); processarPendentes(fim); } else { if(p.uni&&p.uni.bope) toast('O BOPE recusou o acerto.'); som('tiroteio',1.5); setTimeout(()=>mostrarOperacao(r,()=>processarPendentes(fim)),700); } }}],fixo:true});
   } else if(p.tipo==='ofertaApoio'){
     const S2=G.S, F=S2.facs[p.pagador], dono=S2.t[p.alvo].d; const k=((S2.corrup&&S2.corrup.policia)||0)+1;
     const risco=Math.round(Math.min(.6,.06+.07*(k-1))*G.mod('risco',G.S.jog)*100);

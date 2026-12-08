@@ -41,9 +41,9 @@ const CT={
  inf:{n:()=>'Disque-denúncia',f:'img/ct/x9.webp',sub:'Denúncias anônimas'}
 };
 const fone={};
-G.fone=fone;
+G.fone=fone; fone.CT=CT;
 fone.info=function(c){
-  const S=G.S;
+  const S=G.S; if(fone.extraInfo){ const x=fone.extraInfo(c); if(x) return x; }
   if(c[0]==='f'){ const f=+c.slice(1); const F=S.facs[f]; const C=S.chefes[f]||{}; return {n:C.nome||F.chefe,f:'img/chefes2/c'+(C.foto||F.foto)+'.webp',sub:F.nome+(C.vivo===false?' · fora do comando':''),cor:F.cor,chefe:f}; }
   const k=CT[c]||{n:()=>c,f:'img/obj/soldado.webp',sub:''}; return {n:k.n(),f:k.f,sub:k.sub};
 };
@@ -198,6 +198,7 @@ function chefesDia(){
 /* queda de um chefe: grande acontecimento */
 function quedaChefe(f,quem,i){
   const S=G.S,F=S.facs[f],C=S.chefes[f]; if(!C||!C.vivo) return; const J=G.jog();
+  if(G.escoltaSalva&&G.escoltaSalva(f,i,quem)) return;
   const antigo={nome:C.nome,foto:C.foto,per:C.per};
   const polJ=quem==='jog'&&J.tipo==='policia';
   const modo=quem==='pm'||polJ?'preso':(rnd()<.5?'preso':'fugiu');
@@ -214,7 +215,7 @@ function quedaChefe(f,quem,i){
   if(quem==='jog') S.pend.push({tipo:'queda',f,nome:antigo.nome,foto:antigo.foto,modo,i,perd,ganho,apr,suc:suc.n});
   G.emit('chefeCaiu',{f,quem,modo});
 }
-G.quedaChefe=quedaChefe;
+G.quedaChefe=quedaChefe; G.mudarQG=f=>mudarQG(f);
 function sucessao(f){ const S=G.S,F=S.facs[f],C=S.chefes[f]; if(!F.viva) return; const s=C.prox||pick(SUC);
   const n=novoChefe(f,s); n.ger=(C.ger||1)+1; if(C.quem==='jog'){ n.rancor=70; n.mem=[{d:S.dia,t:'Você derrubou '+C.nome}]; }
   S.chefes[f]=n; F.chefe=n.nome; F.foto=n.foto; if(n.qg>=0) S.t[n.qg].sol+=RI(6,10); // o novo chefe reforça o QG
@@ -311,7 +312,7 @@ G.on('operacao',res=>{ const S=G.S; if(!S.chefes) return; const f=res.f;
     if(C&&C.vivo){ mudaRancor(pid,8); lembrar(pid,'Você segurou a operação em '+T[res.t].n);
       if(S.hist.opsSeg>=5&&!S.hist.exonerou){ S.hist.exonerou=true; C.vivo=false; C.caos=1; C.prox=pick(SUC_PM); C.quem='outro'; log('CAI O COMANDANTE: '+C.nome+' é exonerado depois de cinco operações fracassadas contra '+G.jog().nome+'.','queda',{img:'bope',manchete:true}); fone.enviar('bat','Parceiro, o coronel caiu. O novo vem do BOPE. Vai ser pior.',{}); } } }
   // a PM IA prende o chefe numa operação grande no QG
-  if(res.venceu&&f>=0&&f!==S.jog&&S.chefes[f]&&S.chefes[f].vivo&&S.chefes[f].qg===res.t&&res.bope&&rnd()<.35){ quedaChefe(f,'pm',res.t); }
+  if(res.venceu&&f>=0&&f!==S.jog&&S.chefes[f]&&S.chefes[f].vivo&&S.chefes[f].qg===res.t&&(res.bope||(res.uni&&res.uni.core))&&rnd()<(res.uni&&res.uni.core?.6:.35)){ quedaChefe(f,'pm',res.t); }
 });
 G.on('faccaoCaiu',d=>{ const S=G.S; const C=S.chefes&&S.chefes[d.f]; if(C&&C.vivo&&C.qg>=0&&S.t[C.qg].d===S.jog){ quedaChefe(d.f,'jog',C.qg); return; } if(C&&C.vivo){ C.vivo=false; S.hist.quedas.push({d:S.dia,f:d.f,nome:C.nome,quem:'outro',modo:'fugiu'}); } });
 G.on('diplomacia',d=>{ const S=G.S; if(d.f!==S.jog) return; if(d.tipo==='guerra') mudaRancor(d.o,10); else if(d.aceito) mudaRancor(d.o,-12); if(d.presente) mudaRancor(d.o,-Math.round(d.presente/1500)); });

@@ -388,20 +388,21 @@ function operacoesPoliciais(){
     if(rnd()>=p) continue;
     const bope=best>80&&rnd()<.5;
     const n=Math.min(70,10+Math.round(T[cand].p/5000)+Math.floor(S.dia/6))*(bope?1.4:1)|0;
+    const uni=G.uniIA?G.uniIA(cand,bope,pol.id):null;
     if(t.d===S.jog){
       const temRadio=(S.facs[S.jog].eq.radio||0)>0;
-      if((t.olh>0&&(temRadio||rnd()<.35))||G.mod('aviso',cand)>1){ S.pend.push({tipo:'operacao',t:cand,b,n,bope,custo:Math.round((3000+T[cand].p*.3+t.calor*120)/100)*100}); continue; }
+      if((t.olh>0&&(temRadio||rnd()<.35))||G.mod('aviso',cand)>1){ S.pend.push({tipo:'operacao',t:cand,b,n,bope,uni,custo:Math.round((3000+T[cand].p*.3+t.calor*120)*(uni&&uni.bope?3:1)/100)*100}); continue; }
       log('Sem aviso: o '+BAT[b].n+' entrou em '+T[cand].n+' de surpresa.','alerta',{t:cand});
-      resolverOperacao(cand,b,n,bope,'surpresa');
-    } else resolverOperacao(cand,b,n,bope,'ia');
+      resolverOperacao(cand,b,n,bope,'surpresa',uni);
+    } else resolverOperacao(cand,b,n,bope,'ia',uni);
   }
 }
-function resolverOperacao(i,b,n,bope,modo){
+function resolverOperacao(i,b,n,bope,modo,uni){
   const S=G.S,t=S.t[i],f=t.d,F=S.facs[f]; const pol=S.facs.find(x=>x.tipo==='policia');
-  const apm=n*5.2*(T[i].p>8000?1.25:1)*(bope?1.5:1)*R(.85,1.15);
+  const apm=n*5.2*(T[i].p>8000?1.25:1)*(bope?1.5:1)*((uni&&uni.mult)||1)*R(.85,1.15);
   let def=G.forcaDefesa(i)*R(.85,1.15); if(modo==='surpresa') def*=.7; if(modo==='trocar') def*=1.15;
   const venceu=rnd()<G.chance(apm,def);
-  const res={operacao:true,t:i,b,n,bope,venceu,perdasD:{m:0,f:0,p:0},pm:{m:0,f:0},armas:0,din:0,f};
+  const res={operacao:true,t:i,b,n,bope,uni,venceu,perdasD:{m:0,f:0,p:0},pm:{m:0,f:0},armas:0,din:0,f};
   if(venceu){ const q=Math.round(t.sol*R(.5,.8)); const fugiram=t.sol-q; dividirBaixas(f,q,res.perdasD,.35); const ar=perderArmas(f,Math.round((res.perdasD.m+res.perdasD.p)*0.7)+RI(0,1)); res.armas=ar.length; res.apreendidas=ar.slice(); receberApreendidas(ar); S.stats.apreensoes+=ar.length;
     const vp=Math.round(t.vap*R(.3,.7)); t.vap-=vp; res.vaporesPresos=vp; addPresos(f,vp); if(t.ger&&rnd()<.4){t.ger=0;res.gerentePreso=true;addPresos(f,1);}
     t.sol=fugiram; res.fugiram=fugiram; t.ocup=RI(3,6); t.calor=8; const din=Math.min(F.caixa,Math.round(G.receitaTerr(i,true)*2.5)); F.caixa-=din; res.din=din;
@@ -410,7 +411,7 @@ function resolverOperacao(i,b,n,bope,modo){
     if(!protegida&&T[i].p>6000&&G.terrsDe(pol.id).length<12&&rnd()<.12){ t.d=pol.id; t.sol=10+Math.round(T[i].p/5000); t.vap=0; t.olh=0; t.ger=0; t.ocup=0; res.upp=true; checarMorte(f); }
   } else { const q=Math.round(t.sol*R(.1,.3)); dividirBaixas(f,q,res.perdasD,.2); const ar=perderArmas(f,res.perdasD.m); res.apreendidas=ar.slice(); receberApreendidas(ar); res.armas=ar.length; S.stats.apreensoes+=ar.length; res.pm.m=RI(0,2); res.pm.f=RI(1,5); t.calor=clamp(t.calor+15,0,100); F.resp+=2; }
   S.stats.mortos+=res.perdasD.m;
-  const nm=(bope?'BOPE e ':'')+BAT[b].n+' ('+BAT[b].a+')';
+  const nm=(uni&&uni.nomes&&uni.nomes.length?uni.nomes.join(', ')+' e ':(bope?'BOPE e ':''))+BAT[b].n+' ('+BAT[b].a+')';
   log(venceu?('Operação do '+nm+' em '+T[i].n+': '+pln(res.perdasD.m,'morto','mortos')+', '+pln(res.perdasD.p,'preso','presos')+', '+(res.apreendidas&&res.apreendidas.length?'apreensão: '+G.textoArmas(res.apreendidas):res.armas+' armas apreendidas')+(res.upp?'. A PM instalou uma UPP.':'.')):('Operação do '+nm+' em '+T[i].n+' termina sem prisões. Tiroteio durou horas.'),'operacao',{t:i,f,venceu,img:bope?'bope':'caveirao',res});
   if(f===S.jog) S.ultimaOperacao=res;
   G.emit('operacao',res);
@@ -421,10 +422,11 @@ G.resolverPendente=function(escolha){
   if(pd.tipo==='operacao'){
     const t=S.t[pd.t]; const F=S.facs[t.d];
     if(t.d!==S.jog) return {cancelado:true};
+    if(escolha==='pagar'&&pd.uni&&pd.uni.bope&&rnd()<.65){ log('O BOPE não aceita acerto. A operação em '+T[pd.t].n+' seguiu.','alerta',{t:pd.t,img:'bope'}); escolha='trocar'; }
     if(escolha==='pagar'){ if(F.caixa>=pd.custo){ F.caixa-=pd.custo; t.calor=Math.max(0,t.calor-20); log('Você pagou R$ '+fmt(pd.custo)+' e a viatura deu meia-volta em '+T[pd.t].n+'.','arrego',{t:pd.t}); salvar(); return {pago:true,custo:pd.custo}; } escolha='trocar'; }
     if(escolha==='esconder'){ const perda=Math.min(F.caixa,Math.round(G.receitaTerr(pd.t,true)*1.5)); F.caixa-=perda; const vp=Math.min(t.vap,RI(0,1)); t.vap-=vp; addPresos(S.jog,vp); t.ocup=2; t.calor=Math.max(0,t.calor-35);
       log('Você mandou esconder tudo em '+T[pd.t].n+'. A polícia levou carga e R$ '+fmt(perda)+'. '+vp+' preso(s).','operacao',{t:pd.t,img:'caveirao'}); salvar(); return {escondeu:true,perda,presos:vp}; }
-    const r=resolverOperacao(pd.t,pd.b,pd.n,pd.bope,'trocar'); salvar(); return r;
+    const r=resolverOperacao(pd.t,pd.b,pd.n,pd.bope,'trocar',pd.uni); salvar(); return r;
   }
   if(pd.tipo==='ofertaApoio'){
     if(escolha==='aceitar'){ const r=G.executarApoio({pagador:pd.pagador,alvo:pd.alvo,preco:pd.preco,quem:'policia'}); return r; }
@@ -501,7 +503,7 @@ function iaDia(f){
       if(tj.d===S.jog&&!fur&&(contraJog>=limJog||rnd()<.45)) return;
       if(G.ehPolicia(tj.d)&&rnd()<((S.odioPM&&S.odioPM[f])?.35:.8)) return;
       const n=t.sol-2; const pr=G.chance(G.forcaAtaque(f,n)*difm,G.forcaDefesa(j));
-      const val=pr*(1+T[j].p/20000)*(tj.d<0?1.1:1);
+      const val=pr*(1+T[j].p/20000)*(tj.d<0?1.1:1)*(G.medo?G.medo(j,f):1);
       const lim=tj.d===S.jog?(fur?.55:(S.dif==='dificil'?.65:S.dif==='facil'?.85:.76)):.62;
       if(pr>lim&&(!best||val*(fur&&tj.d===S.jog?2:1)>best.val)) best={i,j,n,val:val*(fur&&tj.d===S.jog?2:1)}; }); });
     if(!best||rnd()<.35) break;
@@ -687,6 +689,7 @@ function pacoteEstado(){
   S.pacoteBase={apr:S.aprTotal||0,upp};
   const nome=it=>it.tipo==='eq'?(D.EQUIP.find(e=>e.id===it.id)||{nome:it.id}).nome:G.infoArma(it.id).nome;
   const lista=itens.map(it=>it.q+' '+nome(it)).join(', ');
+  G.emit('pacote',{pol:pol.id,score,cortado});
   log('PACOTE DO ESTADO: o governo mandou para a PM '+lista+'.'+(cortado?' O pacote veio cortado por causa das denúncias de corrupção.':''),'pacote',{img:'caveirao'});
   if(pol.id===S.jog) S.pend.push({tipo:'pacote',itens:itens.map(it=>({nome:nome(it),q:it.q,img:it.tipo==='eq'?(D.EQUIP.find(e=>e.id===it.id)||{}).img:G.infoArma(it.id).img})),cortado,score:Math.round(score)});
 }
