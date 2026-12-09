@@ -301,7 +301,7 @@ G.invadir=function(f,i,n,origem,ctl){
       t.d=f; t.sol=sobrev; t.olh=0; t.ger=0; if(f===S.jog){ t.vap=Math.ceil(t.vap*.7); t.boca=t.boca>2?t.boca-1:t.boca; } else { t.vap=Math.floor(t.vap/2); t.boca=Math.max(1,t.boca-1); } t.esfr=false; t.ocup=0; t.def=0;
       if(defDono>=0&&S.facs[defDono].tipo==='policia'){ t.calor=90; } else t.calor=clamp(t.calor+25,0,100);
       // quem fugiu vai pra vizinha amiga
-      if(defDono>=0){ const fug=defSol-baixaD; const amiga=T[i].v.find(j=>S.t[j].d===defDono); if(fug>0&&amiga!=null) S.t[amiga].sol+=fug; }
+      if(defDono>=0){ const fug=Math.min(defSol,defSol-baixaD+(G.rotaFuga&&G.rotaFuga(i,defDono)?Math.round(defSol*.45):0)); const amiga=T[i].v.find(j=>S.t[j].d===defDono); if(fug>0&&amiga!=null) S.t[amiga].sol+=fug; }
     }
     F.resp+=2+Math.round(T[i].p/4000);
     if(defDono>=0){ S.facs[defDono].resp=Math.max(0,S.facs[defDono].resp-2); checarMorte(defDono); }
@@ -561,7 +561,7 @@ const EVENTOS=[
   ops:[{t:'Prometer uma operação grande',fx:()=>{G.jog().caixa+=12000; return 'O governo liberou R$ 12.000 de verba extra.';}},{t:'Ignorar',fx:()=>{G.jog().resp=Math.max(0,G.jog().resp-2); return 'A cobrança continua.';}}]}
 ];
 function sortearEvento(){ const S=G.S; S.evHist=S.evHist||[]; let L=EVENTOS.filter(e=>e.cond()); if(!L.length) return; const L2=L.filter(e=>!S.evHist.includes(e.id)); if(L2.length) L=L2; const ev=pick(L); S.evHist.push(ev.id); if(S.evHist.length>5) S.evHist.shift(); const ts=G.terrsDe(S.jog); if(!ts.length) return;
-  const p={tipo:'evento',id:ev.id,t:pick(ts)}; p.tit=ev.tit; p.txt=ev.txt(p); p.ops=ev.ops.map(o=>o.t); p.img=ev.img; if(G.foneEvento&&G.foneEvento(p,ev)) return; S.pend.push(p); }
+  const p={tipo:'evento',id:ev.id,t:pick(ts)}; if(G.leiEvento&&G.leiEvento(p)) return; p.tit=ev.tit; p.txt=ev.txt(p); p.ops=ev.ops.map(o=>o.t); p.img=ev.img; if(G.foneEvento&&G.foneEvento(p,ev)) return; S.pend.push(p); }
 
 /* ---------------- IA ---------------- */
 function iaDia(f){

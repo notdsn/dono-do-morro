@@ -176,7 +176,7 @@ function renderFicha(){
   const i=fichaI; if(i<0) return; const S=G.S,t=S.t[i],ti=T[i],F=J(); const meu=t.d===F.id;
   let h='<div class="puxa"></div><div class="lin"><div class="grow"><h2>'+esc(ti.n)+'</h2><div class="subs">'+esc(ti.m==='Rio de Janeiro'?ti.z+' · Rio':ti.m)+' · '+fmt(ti.p)+' moradores</div></div><button class="bt-ic" id="fFechar">'+ic('x')+'</button></div>';
   if(ti.s.length) h+='<div class="subs">Inclui: '+esc(ti.s.join(', '))+'</div>';
-  h+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+chipDono(t.d)+'<span class="chip">'+esc(BAT[ti.b].n+' · '+BAT[ti.b].a)+'</span>'+(window.ESQ?ESQ.chips(i):'')+(t.ocup>0?'<span class="chip" style="background:#163052">Ocupada pela PM: '+t.ocup+' dias</span>':'')+(G.temArrego(F.id,ti.b)?'<span class="chip" style="background:#3b3112">Arrego pago</span>':'')+(t.qg&&G.S.chefes&&G.S.chefes[t.d]&&G.S.chefes[t.d].vivo&&G.S.chefes[t.d].qg===i?'<span class="chip qg">QG de '+esc(G.S.chefes[t.d].nome)+'</span>':'')+(G.S.hist&&G.S.hist.intel&&G.S.hist.intel.i===i&&G.S.dia<=G.S.hist.intel.ate?'<span class="chip" style="background:#173a2a">Informação do X9</span>':'')+'</div>'+(t.qg&&t.d!==F.id&&G.S.chefes&&G.S.chefes[t.d]&&G.S.chefes[t.d].vivo&&G.S.chefes[t.d].qg===i?'<div class="sub" style="margin-top:6px">Base do chefe. Defesa 35% mais forte. Se cair, '+esc(G.S.chefes[t.d].nome)+' perde o comando.</div>':'');
+  h+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'+chipDono(t.d)+'<span class="chip">'+esc(BAT[ti.b].n+' · '+BAT[ti.b].a)+'</span>'+(window.ESQ?ESQ.chips(i):'')+(t.ocup>0?'<span class="chip" style="background:#163052">Ocupada pela PM: '+t.ocup+' dias</span>':'')+(G.chipsExtra?G.chipsExtra(i):'')+(G.temArrego(F.id,ti.b)?'<span class="chip" style="background:#3b3112">Arrego pago</span>':'')+(t.qg&&G.S.chefes&&G.S.chefes[t.d]&&G.S.chefes[t.d].vivo&&G.S.chefes[t.d].qg===i?'<span class="chip qg">QG de '+esc(G.S.chefes[t.d].nome)+'</span>':'')+(G.S.hist&&G.S.hist.intel&&G.S.hist.intel.i===i&&G.S.dia<=G.S.hist.intel.ate?'<span class="chip" style="background:#173a2a">Informação do X9</span>':'')+'</div>'+(t.qg&&t.d!==F.id&&G.S.chefes&&G.S.chefes[t.d]&&G.S.chefes[t.d].vivo&&G.S.chefes[t.d].qg===i?'<div class="sub" style="margin-top:6px">Base do chefe. Defesa 35% mais forte. Se cair, '+esc(G.S.chefes[t.d].nome)+' perde o comando.</div>':'');
   if(meu&&F.tipo!=='policia'){
     const rec=G.receitaTerr(i,true), fol=G.folhaTerr(i);
     h+='<div class="kv"><div><small>Rende/dia</small><b class="g">'+R$(rec)+'</b></div><div><small>Folha/dia</small><b class="r">'+R$(fol)+'</b></div><div><small>Calor</small><b>'+Math.round(t.calor)+'</b><div class="barra"><i style="width:'+t.calor+'%"></i></div></div></div>';
@@ -189,6 +189,8 @@ function renderFicha(){
     h+='<div class="sec" style="margin-top:10px">Negócios de fachada</div><div class="sub" style="margin:0 2px 4px">Rendem todo dia, não vendem droga e ainda esfriam a área.</div>';
     D.RACKET_ORDEM.filter(k=>!D.RACKET[k].so||D.RACKET[k].so===F.tipo).forEach(k=>{ const r=D.RACKET[k]; const tem=G.racketsDe(i).includes(k); const ret=G.retornoRacket(i,k); const peq=ti.p<r.pop;
       h+='<div class="eqp"><div class="grow"><b>'+esc(r.nome)+(tem?': ativo':'')+'</b><small>'+(peq?'Precisa de '+fmt(r.pop)+' moradores.':(tem?'Rende cerca de '+R$(ret)+'/dia.':r.desc+' Custa '+R$(G.custoRacket(i,k))+', rende cerca de '+R$(ret)+'/dia.'))+'</small></div>'+(tem||peq?'':'<div style="flex:none;margin-left:8px"><button class="bt sm amb" style="min-width:84px;white-space:nowrap" data-act="racket" data-k="'+k+'">Montar</button></div>')+'</div>'; });
+    if(window.LEI) h+=LEI.htmlFicha(i);
+    if(window.DEF) h+=DEF.html(i);
     h+='<div class="acoes">';
     h+=t.boca<5?'<button class="bt sm amb" data-act="boca">Melhorar '+nomeBoca(F.id).toLowerCase()+' ('+R$(D.BOCA[t.boca].custo)+')</button>':'';
     h+='<button class="bt sm" data-act="esfriar">'+(t.esfr?'Voltar a vender normal':'Esfriar (vender menos)')+'</button>';
@@ -219,6 +221,8 @@ function acao(a,ds){
   else if(a==='boca') r=G.melhorarBoca(i);
   else if(a==='gerAg'||a==='gerPro'||a==='gerTroca'){ r=G.gerenteAcao(i,{gerAg:'agrado',gerPro:'promover',gerTroca:'trocar'}[a]); if(r.ok&&r.msg) toast(r.msg); }
   else if(a==='racket'){ r=G.comprarRacket(i,ds.k); if(r.ok){ som('dinheiro'); toast(D.RACKET[ds.k].nome+' montado em '+T[i].n+'.'); } }
+  else if(a==='defesa'){ r=DEF.comprar(i,ds.k); if(r.ok){ som('dinheiro'); toast(r.msg); } }
+  else if(a==='lei'){ if(ds.pre){ LEI.preset(ds.pre); toast('Leis aplicadas: '+LEI.pre[ds.pre].nome+'.'); } else LEI.aplicar(i,ds.k,+ds.v); r={ok:true}; }
   else if(a==='esfriar') r=G.esfriar(i);
   else if(a==='arrego'){ const b=+ds.b; if(G.temArrego(F.id,b)) return; r=G.pagarArrego(F.id,b); if(r.ok){ som('dinheiro'); toast('Arrego acertado com o '+BAT[b].n+'. Uma semana de paz.'); } }
   else if(a==='caixa'){ if(window.CAIXA) CAIXA.abrir(); return; }
@@ -344,6 +348,8 @@ function htmlBocas(){
   let h='<div class="kv"><div><small>'+(F.tipo==='policia'?'Verba/dia':'Faturamento/dia')+'</small><b class="g">'+R$(rec)+'</b></div><div><small>Folha/dia</small><b class="r">'+R$(G.folha(F.id))+'</b></div><div><small>Comunidades</small><b>'+ts.length+'</b></div></div>';
   if(F.tipo!=='policia') h+='<div class="acoes"><button class="bt sm amb" data-act="caixa">Caixa do dia</button><button class="bt sm" data-act="vapTodos">Completar vapores</button></div>';
   h+='<div class="sub">Dominando '+(G.share(F.id)*100).toFixed(1).replace('.',',')+'% dos moradores de favela do mapa. Meta para virar Rei do Rio: '+Math.round(D.VITORIA*100)+'%.</div>';
+  if(window.RET) h+=RET.html();
+  if(window.LEI) h+=LEI.htmlGeral();
   if(window.REG) h+=REG.html();
   h+='<div class="sec">'+(F.tipo==='policia'?'UPPs':'Suas comunidades')+'</div>';
   if(!ts.length) h+='<div class="card sub">Nenhuma comunidade.</div>';

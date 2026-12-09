@@ -219,7 +219,7 @@ function quedaChefe(f,quem,i){
   const suc=F.tipo==='policia'?pick(SUC_PM):pick(SUC.filter(s=>!Object.values(S.chefes).some(x=>x.vivo&&x.nome===s.n)).concat([SUC[0]]));
   C.prox=suc; C.quem=quem;
   if(quem==='jog') S.pend.push({tipo:'queda',f,nome:antigo.nome,foto:antigo.foto,modo,i,perd,ganho,apr,suc:suc.n});
-  G.emit('chefeCaiu',{f,quem,modo});
+  G.emit('chefeCaiu',{f,quem,modo,i});
 }
 G.quedaChefe=quedaChefe; G.mudarQG=f=>mudarQG(f);
 function sucessao(f){ const S=G.S,F=S.facs[f],C=S.chefes[f]; if(!F.viva) return; const s=C.prox||pick(SUC);

@@ -52,6 +52,7 @@ function htmlChefes(){
     if(C.qg>=0) h+='<div class="fn-sub">QG: <a href="#" data-qg="'+C.qg+'">'+esc(T[C.qg].n)+'</a>'+(S.t[C.qg].d===f?'':'')+'</div>';
     if(C.mem.length) h+='<div class="fn-mem">'+C.mem.slice(-3).reverse().map(m=>'<div>Dia '+m.d+': '+esc(m.t)+'</div>').join('')+'</div>';
     h+='<button class="fn-bt2" data-c="f'+f+'">Abrir conversa</button></div>'; });
+  if(window.NEM) h+=NEM.html();
   return h;
 }
 function htmlHistoria(){
