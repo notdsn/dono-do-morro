@@ -20,7 +20,7 @@ MX.dicas=function(){ const S=G.S,J=G.jog(); if(J.tipo==='policia') return []; co
     const porV=t.vap>0?(G.receitaTerr(i,true)-G.receitaRacket(i))/t.vap:70; const gan=ex*(porV-D.EQUIPE.vapor.sal); if(gan<=0) return; const pb=c/gan; if(!best||pb<best.pb) best={i,c,gan,pb,ex}; });
   if(best&&best.pb<=25) L.push({p:2,t:'Melhorar a boca de '+T[best.i].n+' custa '+R$(best.c)+' e abre '+best.ex+' vagas de vapor. Rende cerca de '+R$(best.gan)+' a mais por dia e se paga em '+Math.max(1,Math.round(best.pb))+' dias.',i:best.i});
   // 3. racket com retorno
-  let rb=null; ts.forEach(i=>{ const t=S.t[i]; if(t.ocup>0) return; for(const k in D.RACKET){ const r=D.RACKET[k]; if(T[i].p<r.pop||G.racketsDe(i).includes(k)) continue; const g=G.retornoRacket(i,k); const pb=G.custoRacket(i,k)/g; if(!rb||pb<rb.pb) rb={i,k,r,g,pb}; } });
+  let rb=null; ts.forEach(i=>{ const t=S.t[i]; if(t.ocup>0) return; for(const k of D.RACKET_ORDEM){ const r=D.RACKET[k]; if(r.so&&r.so!==J.tipo) continue; if(T[i].p<r.pop||G.racketsDe(i).includes(k)) continue; const g=G.retornoRacket(i,k); const pb=G.custoRacket(i,k)/g; if(!rb||pb<rb.pb) rb={i,k,r,g,pb}; } });
   if(rb&&rb.pb<=40) L.push({p:2,t:rb.r.nome+' em '+T[rb.i].n+' custa '+R$(G.custoRacket(rb.i,rb.k))+' e rende cerca de '+R$(rb.g)+' por dia. Se paga em '+Math.max(1,Math.round(rb.pb))+' dias e não precisa de soldado extra.',i:rb.i});
   // 4. vagas de vapor vazias
   let vz=0; ts.forEach(i=>{ vz+=Math.max(0,G.slots(i)-S.t[i].vap); }); if(vz>0&&S.autoVap===false) L.push({p:2,t:'Há '+vz+' vagas de vapor vazias. Contratar vapor é de graça e cada um rende bem mais do que o salário. Use "Completar vapores" ou ligue a equipe automática.'});

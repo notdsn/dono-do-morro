@@ -43,12 +43,18 @@ D.CENTRAL={
  advogado:{nome:'Advogado',sal:120,desc:'Tira os presos da cadeia na metade do tempo.'},
  braco:{nome:'Braço direito',sal:90,desc:'+10% de força na defesa de todas as comunidades.'}
 };
-// rackets: negócios extras numa comunidade. Rendem por morador, todo dia. Perdem-se se a área trocar de dono.
+// negócios de fachada: empresas legais (ou quase) da comunidade. Rendem por morador, todo dia, e ajudam a esfriar a área.
+// Perdem-se se a área trocar de dono. Preço sobe com o tamanho da comunidade (G.custoRacket).
 D.RACKET={
- gas:{nome:'Gás de botijão',custo:3500,taxa:.035,calor:.15,pop:1500,desc:'Revenda do botijão na área. Retorno lento e seguro.'},
- gatonet:{nome:'Gatonet',custo:5000,taxa:.05,calor:.25,pop:2500,desc:'Internet e TV a cabo clandestinas. Rende por morador.'},
- van:{nome:'Vans e kombis',custo:7000,taxa:.065,calor:.2,pop:3500,desc:'Transporte alternativo da comunidade até o metrô.'}
+ gas:{nome:'Depósito de gás',custo:3500,taxa:.035,pop:1500,desc:'Revenda de botijão na área. Retorno lento e seguro.'},
+ lavajato:{nome:'Lava-jato',custo:4500,taxa:.04,pop:2000,desc:'Lava-jato na entrada do morro. Boa fachada para lavar dinheiro.'},
+ gatonet:{nome:'Gatonet',custo:5000,taxa:.05,pop:2500,desc:'Internet e TV a cabo clandestinas, cobradas por morador.'},
+ adega:{nome:'Adega',custo:6000,taxa:.05,pop:3000,desc:'Bar e adega com música ao vivo. Movimenta o comércio local.'},
+ van:{nome:'Vans e kombis',custo:7000,taxa:.065,pop:3500,desc:'Transporte alternativo da comunidade até o metrô.'},
+ seguranca:{nome:'Taxa de segurança do comércio',custo:4500,taxa:.05,pop:2500,so:'milicia',desc:'Mensalidade dos comerciantes pela proteção. Exclusivo da milícia.'},
+ lotes:{nome:'Venda de lotes',custo:9000,taxa:.07,pop:4000,so:'milicia',desc:'Loteamento e venda de terrenos na encosta. Exclusivo da milícia.'}
 };
+D.RACKET_ORDEM=['gas','lavajato','gatonet','adega','van','seguranca','lotes'];
 D.BOCA=[ {nv:1,slots:3,custo:0},{nv:2,slots:6,custo:2500},{nv:3,slots:10,custo:7000},{nv:4,slots:15,custo:16000},{nv:5,slots:22,custo:36000} ];
 D.FAC=[
  {id:0,sigla:'CR',nome:'Comando Rubro',tipo:'trafico',cor:'#d32f2f',chefe:'Mão de Ferro',foto:1,caixa:90000,

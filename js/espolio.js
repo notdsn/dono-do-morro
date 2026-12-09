@@ -57,7 +57,7 @@ G.espolio=function(res){
   const nomeD=d<0?'o bonde local':S.facs[d].nome; const jo=f===S.jog;
   if(d===S.jog&&(e.armas.length||e.din||eqs)) e.perdido={armas:e.armas.slice(),eq:Object.assign({},e.eq),din:e.din};
   if(e.armas.length||e.din||eqs){
-    X.log('Espólio em '+T[i].n+(e.qg?' (QG de '+nomeD+')':'')+': '+(jo?'você levou ':F.nome+' levou ')+(txt?' '+txt:' nada de armas')+(eqs?', '+eqs:'')+(e.din?', '+R$(e.din):'')+'.'+(e.danif.length?' '+e.danif.length+' arma(s) ficaram danificadas.':'')+(e.mov?' O olheiro avisou e o paiol já tinha sido esvaziado em parte.':''),'espolio',{t:i,f,d,img:'dinheiro',manchete:e.qg});
+    X.log(G.vari(['Espólio em ','Saque em ','Depois do tiroteio em ','Resultado do espólio em '])+T[i].n+(e.qg?' (QG de '+nomeD+')':'')+': '+(jo?G.vari(['você levou ','ficou com ','sua tropa recolheu ']):G.vari([F.nome+' levou ',F.nome+' ficou com ',F.nome+' recolheu ']))+(txt?' '+txt:' nada de armas')+(eqs?', '+eqs:'')+(e.din?', '+R$(e.din):'')+'.'+(e.danif.length?' '+e.danif.length+' arma(s) ficaram danificadas.':'')+(e.mov?' O olheiro avisou e o paiol já tinha sido esvaziado em parte.':''),'espolio',{t:i,f,d,img:'dinheiro',manchete:e.qg});
   }
 };
 /* ---------------- tela de resultado ---------------- */

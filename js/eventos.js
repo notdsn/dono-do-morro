@@ -116,7 +116,7 @@ function todas(){ const S=G.S; return [].concat(S.miss.dia?S.miss.dia.L:[],S.mis
 G.missProg=(id,v)=>prog(id,v);
 function prog(id,v,abs){ const S=G.S; if(!S||!S.miss) return; todas().forEach(x=>{ if(x.ok||x.id!==id) return; x.prog=abs?Math.max(x.prog,v):x.prog+v; if(x.prog>=x.meta) cumprir(x); }); }
 function cumprir(x){ const S=G.S,J=G.jog(); x.ok=true; x.prog=x.meta; J.caixa+=x.rec; if(G.xp) G.xp(x.xp,'missao'); S.cont.missoes=(S.cont.missoes||0)+1;
-  G._x.log('Missão cumprida: '+x.t+'. Recompensa: '+R$(x.rec)+' e '+x.xp+' XP.','evento',{img:'dinheiro'});
+  G._x.log(G.vari(['Missão cumprida: ','Serviço feito: ','Meta batida: ','Encomenda entregue: '])+x.t+'. Recompensa: '+R$(x.rec)+' e '+x.xp+' XP.','evento',{img:'dinheiro'});
   const u=UI(); if(u&&u.toast){ som('dinheiro'); u.toast('Missão cumprida: +'+R$(x.rec)+' e '+x.xp+' XP'); } conquistas(); }
 G.on('normalizar',S=>{ if(S.miss&&!S.miss.dia){ /* gera na primeira vez */ } });
 G.on('diaNovo',()=>{ const S=G.S,J=G.jog(); if(!S.miss) return;

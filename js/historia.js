@@ -38,6 +38,7 @@ const CT={
  contato:{n:()=>'Contato do quartel',f:'img/obj/blindado.webp',sub:'Vende armas desviadas'},
  sec:{n:()=>'Secretário Mendonça',f:'img/ct/secretario.webp',sub:'Secretaria de Segurança'},
  corr:{n:()=>'Dra. Helena',f:'img/ct/corregedoria.webp',sub:'Corregedoria da PM'},
+ ger:{n:()=>'Seus gerentes',f:'img/obj/soldado.webp',sub:'Gerentes das bocas'},
  inf:{n:()=>'Disque-denúncia',f:'img/ct/x9.webp',sub:'Denúncias anônimas'}
 };
 const fone={};
@@ -77,7 +78,7 @@ function expirar(){ fone.pendentes().forEach(({c,m})=>{ if(m.ate<=G.S.dia) fone.
 /* ---------------- ações das mensagens ---------------- */
 const AC={};
 fone.AC=AC;
-AC.evento=function(m,k){ const ev=G._EVENTOS.find(e=>e.id===m.dd.p.id); if(!ev) return {}; const op=ev.ops[k]; const msg=op.fx(m.dd.p)||op.t; log(msg,'evento',{t:m.dd.p.t,img:ev.img}); return {txt:msg,sis:true}; };
+AC.evento=function(m,k){ const ev=G._EVENTOS.find(e=>e.id===m.dd.p.id); if(!ev) return {}; const op=ev.ops[k]; const msg=op.fx(m.dd.p)||op.t; log(ev.tit+': '+msg,'evento',{t:m.dd.p.t,img:ev.img}); return {txt:msg,sis:true}; };
 AC.apoio=function(m,k){
   const S=G.S, d=m.dd, P=S.facs[d.pagador];
   if(k!==0){ log('Você recusou a proposta de '+P.nome+': '+R$(d.preco)+' para ajudar a tomar '+T[d.alvo].n+'.','esquema',{t:d.alvo}); mudaRancor(d.pagador,3); return {txt:'Tá certo, coronel. Mas a gente lembra de quem não ajuda.'}; }
@@ -151,9 +152,9 @@ function mensagemChefe(f){
     const i=areaDeles(f); if(i>=0&&rnd()<.6){ const v=Math.round((T[i].p*1.6+9000)*(F.caixa<20000?.8:1.1)/1000)*1000; fone.enviar(c,G.vari(['Tô precisando de caixa. Te passo '+T[i].n+' por '+R$(v)+'. Moradores, boca e ponto. Sem tiro.','Prefiro vender '+T[i].n+' a perder na bala. '+R$(v)+' e a chave é tua.','Pra fechar as contas eu entrego '+T[i].n+' por '+R$(v)+'. Boca organizada, sem confusão.','Tenho uma proposta: '+T[i].n+' por '+R$(v)+'. Sem tiroteio, sem troca de vingança.']),{ops:['Comprar por '+R$(v),'Não interessa'],ac:'venda',dd:{f,i,v}}); return true; }
   }
   if(C.per==='agressivo'&&ratio>1.4&&r!=='tregua'&&rnd()<.5){ const v=Math.round(Math.max(4000,J.caixa*.12)/1000)*1000; fone.enviar(c,'Tu tá cercado, '+nomeJog()+'. Me manda '+R$(v)+' e eu seguro meus homens por dez dias.',{ops:['Pagar '+R$(v),'Recusar'],ac:'pedagio',dd:{f,v}}); return true; }
-  if(C.per==='paranoico'&&rnd()<.5){ const ts=G.terrsDe(f); if(ts.length){ const i=pick(ts); const q=Math.min(S.t[i].sol,RI(1,3)); S.t[i].sol-=q; if(q) log(C.nome+' mandou eliminar '+q+' dos próprios soldados em '+T[i].n+', acusados de X9.','queda',{t:i,f}); }
+  if(C.per==='paranoico'&&rnd()<.5){ const ts=G.terrsDe(f); if(ts.length){ const i=pick(ts); const q=Math.min(S.t[i].sol,RI(1,3)); S.t[i].sol-=q; if(q) log(G.frase('x9.limpa',{n:C.nome,q:q,t:T[i].n}),'queda',{t:i,f}); }
     fone.enviar(c,G.vari(['Sei que tem X9 teu na minha área. Já achei dois. O próximo é teu.','Meus rádios tão grampeados e eu sei que é coisa tua.','Alguém soprou meu horário pro batalhão e o dedo aponta pra ti.','Cada vez que a polícia sobe, eu penso em ti. Cuidado com o que tu semeia.','Parei de acreditar em coincidência. Tem rastro teu nessa história.']),{ops:['Responder à altura','Mandar um presente ('+R$(3000)+')','Ignorar'],ac:'resposta',dd:{f,v:3000}}); return true; }
-  const txt = (C.per==='vingativo'&&mem)? mem+'. Lembra? Eu lembro todo dia.' : G.vari(['Fica esperto, '+nomeJog()+'. '+nA+' tá na nossa mira.','Recado dado: quem mexe com '+F.sigla+' não dorme tranquilo.','Tua tropa em '+nA+' tá contada. É só eu mandar.','A paciência de '+F.sigla+' tem prazo, '+nomeJog()+'.','Eu falo uma vez só: sai de '+nA+' ou a conversa muda de tom.',(mem?mem+'. Tu acha que eu esqueci?':'Vai aproveitando enquanto dá. A conta chega.')]);
+  const txt = (C.per==='vingativo'&&mem)? G.vari([mem+'. Lembra? Eu lembro todo dia.',mem+'. Isso não ficou pra trás.','Ainda penso nisso: '+mem.toLowerCase()+'.','Tu fez isso e achou que ia passar? '+mem+'.']) : G.vari(['Fica esperto, '+nomeJog()+'. '+nA+' tá na nossa mira.','Recado dado: quem mexe com '+F.sigla+' não dorme tranquilo.','Tua tropa em '+nA+' tá contada. É só eu mandar.','A paciência de '+F.sigla+' tem prazo, '+nomeJog()+'.','Eu falo uma vez só: sai de '+nA+' ou a conversa muda de tom.',(mem?mem+'. Tu acha que eu esqueci?':'Vai aproveitando enquanto dá. A conta chega.')]);
   fone.enviar(c,txt,{ops:['Responder à altura','Mandar um presente ('+R$(3000)+')','Ignorar'],ac:'resposta',dd:{f,v:3000}}); return true;
 }
 
@@ -186,6 +187,7 @@ function vinganca(f){
 
 function chefesDia(){
   const S=G.S,J=G.jog(); let env=0;
+  if(S.ausente) return;
   S.facs.forEach(F=>{ if(F.id===S.jog||!F.viva) return; const C=S.chefes[F.id]; if(!C) return;
     if(C.caos>0){ C.caos--; if(C.caos<=0&&!C.vivo) sucessao(F.id); return; }
     if(!C.vivo) return;

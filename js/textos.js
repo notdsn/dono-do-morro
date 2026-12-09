@@ -39,10 +39,12 @@ P['inv.falha']=[
 P['mov']=[
  'Movimento na cidade: {n} {cs} de mãos hoje. Quem mais ganhou: {gan}. Quem mais perdeu: {per}.',
  'Dia agitado longe de você: {tot} confrontos, {n} com troca de dono. Ganhou terreno: {gan}. Perdeu: {per}.',
- 'Os mapas mudaram em {n} lugares hoje. {gan} avançou; {per} recuou. Outros {fal} ataques não deram em nada.',
+ 'Os mapas mudaram em {n} lugares hoje. {gan} avançou; {per} recuou.',
  'Disputa pela cidade: {tot} invasões, {n} bem-sucedidas. Saldo do dia: {gan} em alta, {per} em baixa.',
  'Notícia de última hora: {n} comunidades trocaram de comando. Em alta: {gan}. Em baixa: {per}.'
 ];
+P['presos']=['{q} dos seus {s} da cadeia e voltaram pra tropa.','Voltaram da cadeia {q} dos seus. Estão de volta à tropa.','A cadeia soltou {q} dos seus. Já se apresentaram.','{q} presos seus cumpriram o tempo e retomaram o posto.'];
+P['x9.limpa']=['{n} mandou eliminar {q} dos próprios soldados em {t}, acusados de X9.','Em {t}, {n} mandou sumir com {q} dos seus, suspeitos de passar informação.','{q} homens de {n} em {t} foram eliminados por suspeita de X9.','Paranoia em {t}: {n} acabou com {q} dos próprios soldados.'];
 P['calmo']=['Dia calmo.','Sem novidade nas ruas hoje.','Nada de grave aconteceu hoje.','Dia tranquilo na área.','As ruas ficaram quietas.','Sem tiro e sem batalhão hoje.'];
 P['resumo.abre']=[
  '{n} comunidades sob seu comando.',
