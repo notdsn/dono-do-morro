@@ -24,7 +24,7 @@ HQ.desenhar=async function(){ const d=HQ.dados(); try{ await Promise.all([docume
   c.fillStyle='#efe2bd'; c.fillRect(0,0,W,H);
   c.fillStyle='rgba(120,80,40,.10)'; for(let y=0;y<H;y+=22) for(let x=((y/22)%2)*11;x<W;x+=22){ c.beginPath(); c.arc(x,y,4,0,7); c.fill(); }
   // título
-  c.fillStyle='#111'; c.fillRect(0,0,W,170); c.fillStyle=d.cor; c.fillRect(0,170,W,14);
+  c.fillStyle='#111'; c.fillRect(0,0,W,170); c.fillStyle=d.cor; c.fillRect(0,170,W,14); if(window.BAND&&G.S.bandeira) BAND.desenhar(c,W-44-176,22,176,117);
   c.textBaseline='alphabetic'; c.fillStyle='#ffd23f'; c.font='700 92px Oswald, sans-serif'; c.fillText('DONO DO MORRO',44,98);
   c.fillStyle='#fff'; c.font='500 34px Oswald, sans-serif'; c.fillText('A BIOGRAFIA DE '+d.nome.toUpperCase()+' · '+d.fac.toUpperCase(),48,150);
   // retrato

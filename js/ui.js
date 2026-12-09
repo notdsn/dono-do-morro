@@ -49,6 +49,7 @@ function inicio(){
   $('btContinuar').onclick=()=>{ som('destravar'); if(G.carregar()) entrar(); else toast('Não deu para abrir o jogo salvo.'); };
   $('btNovo').onclick=()=>{ som('destravar'); novoJogo(); };
   $('btAjuda').onclick=ajuda;
+  if(window.LEG&&LEG.total()){ let e=$('legInfo'); if(!e){ e=document.createElement('div'); e.id='legInfo'; e.className='sub'; e.style.cssText='margin:10px 14px;text-align:center'; $('btNovo').parentNode.insertBefore(e,$('btNovo').nextSibling); } e.textContent='Legado ativo na próxima história: '+LEG.lista().join(', ')+'.'; }
 }
 let op={};
 function novoJogo(){
@@ -127,7 +128,7 @@ function boasVindas(){
   modal({img:pol?'img/obj/bope.webp':'img/fundo.webp',tit:pol?'Comando assumido':'A boca é sua',corpo:pol?
     '<p>Você comanda a PM nas operações. Use o efetivo para entrar nas comunidades, apreender armas e instalar UPPs. Cada facção vai oferecer arrego: aceitar dá dinheiro, mas a Corregedoria pode pegar.</p>':
     '<p>Comece pequeno. Contrate '+nomeVapores(F.id)+' para vender, soldados para segurar o morro e olheiros com rádio para avisar quando a polícia subir.</p><p>Cada venda esquenta a área. Pague o arrego do batalhão ou esfrie a boca. Quando estiver forte, invada as vizinhas.</p>',
-    ops:[{t:'Bora',cls:'pri',fn:()=>{}}]});
+    ops:[{t:'Bora',cls:'pri',fn:()=>{}}].concat(pol||!window.BAND?[]:[{t:'Escolher bandeira e cor',fn:()=>BAND.abrir()}])});
 }
 function montarNav(){
   const L=[['mapa','Mapa'],['bocas',ehPol()?'Bases':(ehMil()?'Áreas':'Bocas')],['tropa',ehPol()?'Efetivo':'Tropa'],['comando',window.HIER&&HIER.aba()?'Facção':'Comando'],['arsenal','Arsenal'],['diplo',ehPol()?'Arrego':'Acordos'],['jornal','Jornal']];
@@ -223,6 +224,9 @@ function acao(a,ds){
   else if(a==='racket'){ r=G.comprarRacket(i,ds.k); if(r.ok){ som('dinheiro'); toast(D.RACKET[ds.k].nome+' montado em '+T[i].n+'.'); } }
   else if(a==='defesa'){ r=DEF.comprar(i,ds.k); if(r.ok){ som('dinheiro'); toast(r.msg); } }
   else if(a==='lei'){ if(ds.pre){ LEI.preset(ds.pre); toast('Leis aplicadas: '+LEI.pre[ds.pre].nome+'.'); } else LEI.aplicar(i,ds.k,+ds.v); r={ok:true}; }
+  else if(a==='jv'){ jv=ds.v; r={ok:true}; }
+  else if(a==='bandeira'){ BAND.abrir(); return; }
+  else if(a==='corre'){ CORRE.abrir(); return; }
   else if(a==='esfriar') r=G.esfriar(i);
   else if(a==='arrego'){ const b=+ds.b; if(G.temArrego(F.id,b)) return; r=G.pagarArrego(F.id,b); if(r.ok){ som('dinheiro'); toast('Arrego acertado com o '+BAT[b].n+'. Uma semana de paz.'); } }
   else if(a==='caixa'){ if(window.CAIXA) CAIXA.abrir(); return; }
@@ -348,6 +352,9 @@ function htmlBocas(){
   let h='<div class="kv"><div><small>'+(F.tipo==='policia'?'Verba/dia':'Faturamento/dia')+'</small><b class="g">'+R$(rec)+'</b></div><div><small>Folha/dia</small><b class="r">'+R$(G.folha(F.id))+'</b></div><div><small>Comunidades</small><b>'+ts.length+'</b></div></div>';
   if(F.tipo!=='policia') h+='<div class="acoes"><button class="bt sm amb" data-act="caixa">Caixa do dia</button><button class="bt sm" data-act="vapTodos">Completar vapores</button></div>';
   h+='<div class="sub">Dominando '+(G.share(F.id)*100).toFixed(1).replace('.',',')+'% dos moradores de favela do mapa. Meta para virar Rei do Rio: '+Math.round(D.VITORIA*100)+'%.</div>';
+  if(window.CORRE) h+=CORRE.html();
+  if(window.DES) h+=DES.htmlCard();
+  if(window.BAND) h+=BAND.htmlCard();
   if(window.RET) h+=RET.html();
   if(window.LEI) h+=LEI.htmlGeral();
   if(window.REG) h+=REG.html();
@@ -415,11 +422,19 @@ function htmlDiplo(){
   return h;
 }
 function juntar(L){ const o=[],m={}; L.forEach(x=>{ const k=x.dia+'|'+x.tipo+'|'+x.txt; if(m[k]){ m[k].n++; } else { m[k]=Object.assign({n:1},x); o.push(m[k]); } }); return o; }
+let jv='capa';
+const PADRAO_IMG={pacote:'caveirao',operacao:'caveirao',invasao:'barricada',upp:'bope',arrego:'dinheiro',esquema:'dinheiro',corregedoria:'bope',diplomacia:'dinheiro',guerra:'barricada',presos:'soldado',queda:'queda',capitulo:'soldado'};
 function htmlJornal(n){
-  const S=G.S; const L=juntar(S.jornal.slice(-n).reverse()); let h='', dia=-1;
+  const S=G.S; const L=juntar(S.jornal.slice(-n).reverse()); const H={img:imgObj,data:dataDo,padrao:PADRAO_IMG};
+  let h='<div class="seg jtab"><button data-act="jv" data-v="capa" class="'+(jv==='capa'?'on':'')+'">Capa</button><button data-act="jv" data-v="redes" class="'+(jv==='redes'?'on':'')+'">Redes</button><button data-act="jv" data-v="lista" class="'+(jv==='lista'?'on':'')+'">Tudo</button></div>';
+  if(window.JORNAL){ if(jv==='redes') return h+JORNAL.redes(L,H); if(jv==='capa'){ const mais=listaJornal(L,5,true); return h+JORNAL.capa(L,H)+(mais?'<div class="sec">Mais notícias</div>'+mais:''); } }
+  return h+listaJornal(L);
+}
+function listaJornal(L,max,vazio){
+  let h='', dia=-1; if(max) L=L.filter(x=>x.dia<G.S.dia-2).slice(0,max*3);
   L.forEach(x=>{ if(x.dia!==dia){ dia=x.dia; h+='<div class="sec">Dia '+dia+' · '+dataDo(dia)+'</div>'; }
     h+='<div class="news'+(x.manchete?' manchete':'')+'"><img src="'+imgObj(x.img||({pacote:'caveirao',operacao:'caveirao',invasao:'barricada',upp:'bope',arrego:'dinheiro',esquema:'dinheiro',corregedoria:'bope',diplomacia:'dinheiro',guerra:'barricada',presos:'soldado',queda:'queda',capitulo:'soldado'}[x.tipo]||'soldado'))+'" alt=""><div>'+(x.manchete?'<em>'+(x.tipo==='capitulo'?'Capítulo':'Manchete')+'</em>':'')+'<p>'+esc(x.txt)+(x.n>1?' (x'+x.n+')':'')+'</p>'+(x.t!=null?'<small><a href="#" data-act="verT" data-i="'+x.t+'" style="color:#bdb9ae">Ver no mapa</a></small>':'')+'</div></div>'; });
-  return h||'<div class="sub">Nada ainda.</div>';
+  return h||(vazio?'':'<div class="sub">Nada ainda.</div>');
 }
 /* ---------------- dia ---------------- */
 function passarDia(){
@@ -508,8 +523,8 @@ function resumoDia(dia,perdidas){
   if(!meus.length&&!outros.length) c+='<p class="sub">'+esc(G.frase('calmo'))+'</p>';
   modal({img:perdidas.length?'img/obj/barricada.webp':'img/fundo.webp',tit:'Dia '+dia+' · '+dataDo(dia),corpo:c,ops:[{t:'Ver caixa do dia',fn:()=>{ if(window.CAIXA) CAIXA.abrir(); }},{t:'Seguir',cls:'pri',fn:()=>{ if(S.fim) fimDeJogo(); else if(S.vitoriaNova){ S.vitoriaNova=false; G.salvar(); vitoria(); } }}]});
 }
-function vitoria(){ if(window.RAPIDO&&G.S.rapido) return RAPIDO.vitoria(); som('vitoria'); const F=J(); modal({img:'img/fundo.webp',tit:G.patente(F.id),corpo:'<p>'+esc(F.chefe)+' e '+esc(F.nome)+' mandam em '+(G.share(F.id)*100).toFixed(0)+'% das comunidades do mapa. A cidade é sua.</p><p class="sub">Você pode continuar jogando.</p>',ops:[{t:'Biografia em HQ',fn:()=>{ if(window.HQ) HQ.abrir(); }},{t:'Continuar',cls:'pri',fn:()=>{}}]}); }
-function fimDeJogo(){ pararAuto(); if(window.RAPIDO&&G.S.rapido) return RAPIDO.fim(); modal({img:'img/obj/bope.webp',tit:'Fim da linha',corpo:'<p>'+(G.S.fim==='cobrado'?'A facção veio te cobrar no dia '+G.S.dia+'. Quem deve, paga.':'Você perdeu sua última comunidade no dia '+G.S.dia+'.')+'</p>',ops:[{t:'Biografia em HQ',fn:()=>{ if(window.HQ) HQ.abrir(fimDeJogo); }},{t:'Novo jogo',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }}],fixo:true}); }
+function vitoria(){ if(window.RAPIDO&&G.S.rapido) return RAPIDO.vitoria(); som('vitoria'); const F=J(); modal({img:'img/fundo.webp',tit:G.patente(F.id),corpo:'<p>'+esc(F.chefe)+' e '+esc(F.nome)+' mandam em '+(G.share(F.id)*100).toFixed(0)+'% das comunidades do mapa. A cidade é sua.</p><p class="sub">Você pode continuar jogando.</p>',ops:[{t:'Biografia em HQ',fn:()=>{ if(window.HQ) HQ.abrir(); }},{t:'Deixar legado',fn:()=>{ if(window.LEG) LEG.abrir(vitoria); }},{t:'Continuar',cls:'pri',fn:()=>{}}]}); }
+function fimDeJogo(){ pararAuto(); if(window.RAPIDO&&G.S.rapido) return RAPIDO.fim(); modal({img:'img/obj/bope.webp',tit:'Fim da linha',corpo:'<p>'+(G.S.fim==='cobrado'?'A facção veio te cobrar no dia '+G.S.dia+'. Quem deve, paga.':'Você perdeu sua última comunidade no dia '+G.S.dia+'.')+'</p>',ops:[{t:'Biografia em HQ',fn:()=>{ if(window.HQ) HQ.abrir(fimDeJogo); }},{t:'Deixar legado',fn:()=>{ if(window.LEG) LEG.abrir(fimDeJogo); }},{t:'Novo jogo',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }}],fixo:true}); }
 function alternarAuto(){ if(auto) return pararAuto(); if(G.S.fim) return; auto=setInterval(()=>{ if(!$('modal').classList.contains('oculto')) return; if(G.S.pend.length||G.S.fim){ pararAuto(); passarDia(); return; } passarDia(); },900); $('btAuto').classList.add('on'); $('btAuto').innerHTML=ic('pause'); toast('Passando os dias sozinho. Para quando a polícia subir. Toque de novo para parar.'); }
 function pararAuto(){ if(auto){ clearInterval(auto); auto=null; } $('btAuto').classList.remove('on'); $('btAuto').innerHTML=ic('ff'); }
 /* ---------------- modal ---------------- */
@@ -522,7 +537,7 @@ function modal(o){
   m.onclick=e=>{ if(e.target===m&&!o.fixo){ m.classList.add('oculto'); } };
 }
 function menu(){
-  modal({tit:'Menu',corpo:'<p class="sub">Dia '+G.S.dia+' · '+esc(J().nome)+'. O jogo salva sozinho neste aparelho.</p>',ops:[{t:'Biografia em HQ',fn:()=>{ if(window.HQ) HQ.abrir(); }},{t:'Como jogar',fn:ajuda},{t:'Ligar ou desligar som',fn:()=>{ const on=G.som&&G.som.alternar(); toast(on?'Som ligado':'Som desligado'); }},{t:'Novo jogo (apaga este)',cls:'pri',fn:()=>{ modal({tit:'Apagar o jogo?',corpo:'<p>O jogo atual será apagado.</p>',ops:[{t:'Apagar e começar outro',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }},{t:'Cancelar',fn:()=>{}}]}); }},{t:'Fechar',fn:()=>{}}]});
+  modal({tit:'Menu',corpo:'<p class="sub">Dia '+G.S.dia+' · '+esc(J().nome)+'. O jogo salva sozinho neste aparelho.</p>',ops:[{t:'Biografia em HQ',fn:()=>{ if(window.HQ) HQ.abrir(); }},{t:'Desafio da semana',fn:()=>{ if(window.DES) DES.abrir(); }},{t:'Bandeira e cor da facção',fn:()=>{ if(window.BAND) BAND.abrir(); }},{t:'Encerrar e deixar legado',fn:()=>{ if(window.LEG) LEG.abrir(); }},{t:'Como jogar',fn:ajuda},{t:'Ligar ou desligar som',fn:()=>{ const on=G.som&&G.som.alternar(); toast(on?'Som ligado':'Som desligado'); }},{t:'Novo jogo (apaga este)',cls:'pri',fn:()=>{ modal({tit:'Apagar o jogo?',corpo:'<p>O jogo atual será apagado.</p>',ops:[{t:'Apagar e começar outro',cls:'pri',fn:()=>{ G.apagar(); location.reload(); }},{t:'Cancelar',fn:()=>{}}]}); }},{t:'Fechar',fn:()=>{}}]});
 }
 function ajuda(){
   modal({img:'img/fundo.webp',tit:'Como jogar',corpo:'<div class="ajuda"><p><b>O mapa é o Rio de verdade.</b> As áreas coloridas são os limites reais das favelas e complexos (IPP/Data.Rio e IBGE). Toque numa comunidade para ver quem manda e o que dá para fazer.</p><p><b>Dinheiro:</b> '+'vapores vendem na boca (na milícia, cobradores cobram taxa). Quanto mais rica a região, mais rende. Gerente aumenta a venda. Melhore a boca para caber mais gente.</p><p><b>Folha:</b> todo mundo recebe por dia. Se faltar dinheiro, a tropa abandona.</p><p><b>Calor:</b> cada venda esquenta a área. Com calor alto o batalhão faz operação. Olheiro com rádio avisa e você escolhe: trocar tiro, esconder tudo ou pagar na hora. O arrego semanal do batalhão segura a polícia.</p><p><b>Guerra:</b> invada comunidades vizinhas com seus soldados. As armas do arsenal definem a força. Granada, drone e picape blindada ajudam. Mortos não voltam, feridos voltam em 3 dias, presos em 10 (5 com advogado).</p><p><b>Acordos:</b> feche trégua ou aliança com outras facções para não lutar em duas frentes.</p><p><b>Objetivo:</b> subir de dono de boca até Rei do Rio, mandando em '+Math.round(D.VITORIA*100)+'% dos moradores de favela do mapa.</p><p class="sub">Ficção. Facções, chefes e fatos são inventados.</p></div>',ops:[{t:'Entendi',cls:'pri',fn:()=>{}}]});
