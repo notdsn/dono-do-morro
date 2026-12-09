@@ -401,3 +401,6 @@ body.amanhecer #mapa .leaflet-tile-pane{animation:amanhecer 1.2s ease}
 .esp-din{display:flex;align-items:center;gap:9px;margin-top:8px}
 .esp-din img{width:46px;height:34px;object-fit:cover;border-radius:5px}
 .esp-din b{font-size:17px;display:block}.esp-din small{font-size:11px;color:#9aa}
+
+/* v7 caixa do dia */
+.lcs{padding:6px 10px}.lc{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #23262c;font-size:13.5px}.lc:first-child{border-top:0}.lc span{color:#cfcbc0}.lc b{white-space:nowrap}.lc.tot{border-top:1px solid #4a4d55;font-weight:700}.dica{font-size:13.5px;line-height:1.35;border-left:3px solid var(--amb)}

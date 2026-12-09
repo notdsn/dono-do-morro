@@ -87,17 +87,42 @@ G.receitaTerr=function(i,semAleatorio){
   v*=(t.ger?1.2:1)*(t.esfr?0.45:1)*(t.baile?1.8:1);
   v*=G.mod('receita',t.d,i);
   if(!semAleatorio) v*=R(.85,1.15);
+  return Math.round(v)+G.receitaRacket(i);
+};
+// rackets: negócios extras (gás, gatonet, vans). Rendem por morador; zeram se a área trocar de dono.
+G.receitaRacket=function(i){
+  const t=G.S.t[i]; if(!t.rk||t.d<0||t.ocup>0) return 0;
+  if(t.rkd!==t.d){ t.rk={}; t.rkd=t.d; return 0; }
+  const F=G.S.facs[t.d]; if(F.tipo==='policia') return 0;
+  let v=0; for(const k in t.rk){ const r=D.RACKET[k]; if(r&&t.rk[k]) v+=Math.min(T[i].p,30000)*r.taxa; }
+  if(!v) return 0;
+  v*=(F.tipo==='milicia'?1.35:1)*(t.esfr?0.6:1)*G.mod('receita',t.d,i);
   return Math.round(v);
 };
+G.racketsDe=function(i){ const t=G.S.t[i]; if(!t.rk||t.rkd!==t.d) return []; return Object.keys(t.rk).filter(k=>t.rk[k]&&D.RACKET[k]); };
+G.comprarRacket=function(i,k){ const S=G.S,t=S.t[i],r=D.RACKET[k]; if(!r||t.d!==S.jog) return {ok:false};
+  if(S.facs[t.d].tipo==='policia') return {ok:false,msg:'A polícia não explora racket.'};
+  if(t.ocup>0) return {ok:false,msg:'Comunidade ocupada pela polícia.'};
+  if(T[i].p<r.pop) return {ok:false,msg:'Comunidade pequena demais para '+r.nome+' (mínimo '+r.pop+' moradores).'};
+  if(t.rkd!==t.d){ t.rk={}; t.rkd=t.d; } if(t.rk[k]) return {ok:false,msg:'Você já explora isso aqui.'};
+  if(!gastar(t.d,G.custoRacket(i,k),'Investimentos')) return {ok:false,msg:'Sem dinheiro.'}; t.rk[k]=1; t.calor=clamp(t.calor+3,0,100); return {ok:true}; };
+G.custoRacket=function(i,k){ return Math.round(D.RACKET[k].custo*Math.max(.7,Math.min(6,T[i].p/4000))/100)*100; };
+G.retornoRacket=function(i,k){ const r=D.RACKET[k]; const F=G.S.facs[G.S.t[i].d]; return Math.round(Math.min(T[i].p,30000)*r.taxa*(F&&F.tipo==='milicia'?1.35:1)); };
 G.folhaTerr=function(i){ const t=G.S.t[i]; if(t.d<0) return 0; const F=G.S.facs[t.d];
   if(F.tipo==='policia') return t.sol*15;
   return t.ger*D.EQUIPE.gerente.sal + t.vap*D.EQUIPE.vapor.sal + t.sol*D.EQUIPE.soldado.sal + t.olh*D.EQUIPE.olheiro.sal; };
-G.folha=function(f){ const F=G.S.facs[f]; let s=0; G.S.t.forEach((t,i)=>{if(t.d===f)s+=G.folhaTerr(i);});
-  if(F.tipo==='policia') s+=(F.reserva||0)*15;
-  for(const k in D.CENTRAL) if(F.central[k]) s+=D.CENTRAL[k].sal;
-  if(F.central.contador) s*=0.9; s*=G.mod('folha',f); return Math.round(s); };
+// folha detalhada por tipo de gente (já com o desconto do contador e os modificadores)
+G.folhaDet=function(f){ const F=G.S.facs[f]; const d={soldados:0,vapores:0,olheiros:0,gerentes:0,central:0,policia:0};
+  G.S.t.forEach((t,i)=>{ if(t.d!==f) return; if(F.tipo==='policia'){ d.policia+=t.sol*15; return; }
+    d.soldados+=t.sol*D.EQUIPE.soldado.sal; d.vapores+=t.vap*D.EQUIPE.vapor.sal; d.olheiros+=t.olh*D.EQUIPE.olheiro.sal; d.gerentes+=t.ger*D.EQUIPE.gerente.sal; });
+  if(F.tipo==='policia') d.policia+=(F.reserva||0)*15;
+  for(const k in D.CENTRAL) if(F.central[k]) d.central+=D.CENTRAL[k].sal;
+  const m=(F.central.contador?0.9:1)*G.mod('folha',f); for(const k in d) d[k]=d[k]*m; return d; };
+// as IAs seguem com os custos antigos (salários e bocas mais caros), só o jogador ganhou a tabela reduzida
+G.addMod('folha',f=>{ const S=G.S; if(!S||f===S.jog) return 1; return S.facs[f]&&S.facs[f].tipo!=='policia'?1.36:1; });
+G.folha=function(f){ const d=G.folhaDet(f); return Math.round(d.soldados+d.vapores+d.olheiros+d.gerentes+d.central+d.policia); };
 G.verbaPolicia=f=>3000+260*G.terrsDe(f).length;
-G.custoArrego=function(f,b){ let s=2000; G.S.t.forEach((t,i)=>{ if(t.d===f&&T[i].b===b) s+=T[i].p*0.08+t.calor*20; });
+G.custoArrego=function(f,b){ let s=1200; G.S.t.forEach((t,i)=>{ if(t.d===f&&T[i].b===b) s+=T[i].p*0.05+t.calor*14; });
   if(G.S.facs[f].tipo==='milicia') s*=0.5; s*=G.mod('arrego',f,b); return Math.round(s/100)*100; };
 G.temArrego=(f,b)=>((G.S.arrego[f]||{})[b]||0)>0;
 G.popDe=f=>{let s=0;G.S.t.forEach((t,i)=>{if(t.d===f)s+=T[i].p;});return s;};
@@ -169,27 +194,30 @@ function equiparInicial(i){
 }
 
 /* ---------------- ações do jogador ---------------- */
-function gastar(f,v){ const F=G.S.facs[f]; if(F.caixa<v) return false; F.caixa-=v; return true; }
+function gastar(f,v,cat){ const F=G.S.facs[f]; if(F.caixa<v) return false; F.caixa-=v; if(cat) G.nota(f,cat,v); return true; }
+// anota um gasto do jogador na categoria (aparece no Caixa do dia)
+G.nota=function(f,cat,v){ const S=G.S; if(!S||f!==S.jog||!(v>0)) return; const L=G.livro(); L.hoje[cat]=(L.hoje[cat]||0)+v; };
+G.livro=function(){ const S=G.S; if(!S.livro) S.livro={hoje:{},fim:G.jog().caixa,ult:null,hist:[]}; return S.livro; };
 G.contratar=function(i,papel,q){
   const S=G.S,t=S.t[i]; const f=t.d; q=q||1; if(f<0||t.ocup>0) return {ok:false,msg:'Comunidade ocupada pela polícia.'};
   const F=S.facs[f];
-  if(papel==='gerente'){ if(t.ger) return {ok:false,msg:'Já tem gerente.'}; if(!gastar(f,D.CONTRATO.gerente)) return {ok:false,msg:'Sem dinheiro.'}; t.ger=1; return {ok:true}; }
+  if(papel==='gerente'){ if(t.ger) return {ok:false,msg:'Já tem gerente.'}; if(!gastar(f,D.CONTRATO.gerente,'Contratações')) return {ok:false,msg:'Sem dinheiro.'}; t.ger=1; return {ok:true}; }
   if(papel==='vapor'){ const liv=G.slots(i)-t.vap; if(liv<=0) return {ok:false,msg:'A boca está cheia. Melhore a boca.'}; t.vap+=Math.min(q,liv); return {ok:true}; }
   if(papel==='olheiro'){ if(t.olh>=Math.max(2,Math.ceil(T[i].p/3000))) return {ok:false,msg:'Já tem olheiro suficiente aqui.'}; t.olh+=1; return {ok:true}; }
-  if(papel==='soldado'){ const c=(F.tipo==='policia'?600:D.CONTRATO.soldado)*q; if(!gastar(f,c)) return {ok:false,msg:'Sem dinheiro.'}; if(F.tipo==='policia') F.reserva+=q; else t.sol+=q; return {ok:true}; }
+  if(papel==='soldado'){ const c=(F.tipo==='policia'?600:D.CONTRATO.soldado)*q; if(!gastar(f,c,'Contratações')) return {ok:false,msg:'Sem dinheiro.'}; if(F.tipo==='policia') F.reserva+=q; else t.sol+=q; return {ok:true}; }
   return {ok:false};
 };
 G.formar=function(f,q){ const F=G.S.facs[f]; if(F.tipo!=='policia') return {ok:false}; if(!gastar(f,600*q)) return {ok:false,msg:'Sem verba.'}; F.reserva+=q; return {ok:true}; };
 G.demitir=function(i,papel){ const t=G.S.t[i]; if(papel==='gerente'&&t.ger) t.ger=0; else if(papel==='vapor'&&t.vap>0) t.vap--; else if(papel==='olheiro'&&t.olh>0) t.olh--; else if(papel==='soldado'&&t.sol>0) t.sol--; return {ok:true}; };
-G.melhorarBoca=function(i){ const t=G.S.t[i]; if(t.boca>=5) return {ok:false,msg:'Boca no nível máximo.'}; const c=D.BOCA[t.boca].custo; if(!gastar(t.d,c)) return {ok:false,msg:'Sem dinheiro.'}; t.boca++; return {ok:true}; };
+G.melhorarBoca=function(i){ const t=G.S.t[i]; if(t.boca>=5) return {ok:false,msg:'Boca no nível máximo.'}; const c=D.BOCA[t.boca].custo; if(!gastar(t.d,c,'Melhorias de boca')) return {ok:false,msg:'Sem dinheiro.'}; t.boca++; return {ok:true}; };
 G.esfriar=function(i){ const t=G.S.t[i]; t.esfr=!t.esfr; return {ok:true}; };
 G.comprar=function(f,id,q){ q=q||1; const F=G.S.facs[f]; const a=armaPorId(f,id); const e=D.EQUIP.find(x=>x.id===id);
-  const it=a||e; if(!it) return {ok:false}; const c=it.preco*q; if(!gastar(f,c)) return {ok:false,msg:'Sem dinheiro.'};
+  const it=a||e; if(!it) return {ok:false}; const c=it.preco*q; if(!gastar(f,c,'Armas e equipamento')) return {ok:false,msg:'Sem dinheiro.'};
   if(a) F.ars[id]=(F.ars[id]||0)+q; else F.eq[id]=(F.eq[id]||0)+q; return {ok:true}; };
 G.vender=function(f,id){ const F=G.S.facs[f]; const a=armaPorId(f,id); if(!a) return {ok:false}; if(F.ars[id]>0) F.ars[id]--; else if(F.apr && F.apr[id]>0) F.apr[id]--; else return {ok:false}; F.caixa+=Math.round(a.preco*.5); return {ok:true}; };
 G.central=function(f,k){ const F=G.S.facs[f]; F.central[k]=!F.central[k]; return {ok:true}; };
 G.mover=function(a,b,n){ const S=G.S; if(S.t[a].d!==S.t[b].d) return {ok:false}; n=Math.min(n,S.t[a].sol); S.t[a].sol-=n; S.t[b].sol+=n; return {ok:true}; };
-G.pagarArrego=function(f,b){ const c=G.custoArrego(f,b); if(!gastar(f,c)) return {ok:false,msg:'Sem dinheiro.'}; G.S.arrego[f]=G.S.arrego[f]||{}; G.S.arrego[f][b]=7; return {ok:true,custo:c}; };
+G.pagarArrego=function(f,b){ const c=G.custoArrego(f,b); if(!gastar(f,c,'Arrego')) return {ok:false,msg:'Sem dinheiro.'}; G.S.arrego[f]=G.S.arrego[f]||{}; G.S.arrego[f][b]=7; return {ok:true,custo:c}; };
 G.podeAtacar=function(f,i){
   const S=G.S,t=S.t[i]; if(t.d===f||t.fora) return false;
   const r=G.rel(f,t.d); if(r==='tregua'||r==='alianca') return false;
@@ -265,7 +293,7 @@ G.invadir=function(f,i,n,origem,ctl){
       if(F.ia&&res.podeOcupar&&T[i].p>5000&&G.terrsDe(f).length<14&&rnd()<.3) G.ocupar(i,f,Math.min(sobrev,10+Math.round(T[i].p/4000)));
     } else {
     if(G.espolio&&F.tipo!=='policia'&&defDono<0) res.espPend=true;
-      t.d=f; t.sol=sobrev; t.olh=0; t.ger=0; t.vap=Math.floor(t.vap/2); t.boca=Math.max(1,t.boca-1); t.esfr=false; t.ocup=0; t.def=0;
+      t.d=f; t.sol=sobrev; t.olh=0; t.ger=0; if(f===S.jog){ t.vap=Math.ceil(t.vap*.7); t.boca=t.boca>2?t.boca-1:t.boca; } else { t.vap=Math.floor(t.vap/2); t.boca=Math.max(1,t.boca-1); } t.esfr=false; t.ocup=0; t.def=0;
       if(defDono>=0&&S.facs[defDono].tipo==='policia'){ t.calor=90; } else t.calor=clamp(t.calor+25,0,100);
       // quem fugiu vai pra vizinha amiga
       if(defDono>=0){ const fug=defSol-baixaD; const amiga=T[i].v.find(j=>S.t[j].d===defDono); if(fug>0&&amiga!=null) S.t[amiga].sol+=fug; }
@@ -281,7 +309,10 @@ G.invadir=function(f,i,n,origem,ctl){
   if(f===S.jog||defDono===S.jog){ S.stats.inv++; if(venceu&&f===S.jog) S.stats.vit++; }
   const nomeA=F.nome, nomeD=defDono<0?'o bonde local':S.facs[defDono].nome;
   if(F.tipo==='policia') log((venceu?'Operação em ':'Operação fracassa em ')+ti.n+'. '+(venceu?(pln(res.perdasD.m,'morto','mortos')+', '+pln(res.perdasD.p,'preso','presos')+', '+(res.apreendidas&&res.apreendidas.length?'apreensão: '+G.textoArmas(res.apreendidas):'nenhuma arma apreendida')+'.'):('A '+nomeD+' segurou o morro. '+res.perdasA.m+' policiais baleados.')),'operacao',{t:i,f,venceu,img:'caveirao'});
-  else log(venceu?(nomeA+' tomou '+ti.n+' (antes: '+nomeD+'). Mortos: '+res.perdasA.m+' x '+res.perdasD.m+'.'):(nomeA+' tentou invadir '+ti.n+' e voltou. Quem segurou: '+nomeD+'. Mortos: '+res.perdasA.m+' x '+res.perdasD.m+'.'),'invasao',{t:i,f,d:defDono,venceu,img:'barricada'});
+  else { const vv={a:nomeA,d:nomeD,t:ti.n,ma:res.perdasA.m,md:res.perdasD.m};
+    const txt=G.frase?G.frase(venceu?'inv.ok':'inv.falha',vv):(venceu?(nomeA+' tomou '+ti.n+' (antes: '+nomeD+'). Mortos: '+res.perdasA.m+' x '+res.perdasD.m+'.'):(nomeA+' tentou invadir '+ti.n+' e voltou. Quem segurou: '+nomeD+'. Mortos: '+res.perdasA.m+' x '+res.perdasD.m+'.'));
+    const ex={t:i,f,d:defDono,venceu,img:'barricada'};
+    if(f!==S.jog&&defDono!==S.jog&&S.movHoje) S.movHoje.push({txt,ex,v:venceu,a:nomeA,dn:nomeD}); else log(txt,'invasao',ex); }
   if(res.espPend){ res.espPend=false; res.defSol0=defSol0; res.mov0=mov0; if(G.espolio) try{ G.espolio(res); }catch(e){ console.error('espolio',e); } }
   G.emit('invasao',res);
   return res;
@@ -335,19 +366,48 @@ G.chanceProposta=function(f,o,tipo,presente){ const pf=G.poderFac(f)+1,po=G.pode
 // polícia: aceitar esquema
 G.aceitarEsquema=function(pol,f,on){ const P=G.S.facs[pol]; if(on){ P.esquema[f]=P.ofertas[f]||3000; log('Você aceitou o arrego de '+G.S.facs[f].nome+'.','esquema'); } else delete P.esquema[f]; return {ok:true}; };
 
+/* ---------------- livro-caixa do jogador ---------------- */
+G.fecharLivro=function(l,var0,hoje0,cxEcon){ const S=G.S,J=S.facs[S.jog],L=G.livro(); if(!l) return;
+  const d=l.det; const ent=[],sai=[];
+  const vend=l.rec-l.rk; ent.push(['Vendas e taxas das bocas',vend]); if(l.rk>0) ent.push(['Rackets (gás, gatonet, vans)',l.rk]);
+  if(L.trib>0) ent.push(['Tributo de aliado',L.trib]);
+  const f=(k,v)=>{ if(v>0) sai.push([k,Math.round(v)]); };
+  f('Soldados',d.soldados); f('Vapores',d.vapores); f('Olheiros',d.olheiros); f('Gerentes',d.gerentes); f('Equipe central',d.central); f('Policiais',d.policia); f('Tributo ao aliado',l.trib);
+  const opIn=ent.reduce((a,x)=>a+x[1],0), opOut=sai.reduce((a,x)=>a+x[1],0);
+  const gastos=[]; let gTot=0; for(const k in hoje0){ gastos.push([k,Math.round(hoje0[k])]); gTot+=hoje0[k]; }
+  gastos.sort((a,b)=>b[1]-a[1]);
+  // o que sobrou sem categoria (eventos, multas, apreensões, missões, caixinha): antes da virada + depois da economia
+  const total=Math.round(J.caixa-L.fim); const outros=Math.round(total-(opIn-opOut)+gTot);
+  const ult={dia:S.dia-1,ent,sai,opIn:Math.round(opIn),opOut:Math.round(opOut),op:Math.round(opIn-opOut),gastos,gTot:Math.round(gTot),outros,total};
+  L.ult=ult; L.hist.push({d:ult.dia,op:ult.op,total:ult.total}); if(L.hist.length>14) L.hist.shift();
+  L.fim=J.caixa; L.hoje={}; L.trib=0; L.hoje2=0; };
+// resumo do que mudou de mãos longe do jogador: uma linha só em vez de dezenas
+G.resumoMovimento=function(){ const S=G.S; const L=S.movHoje||[]; S.movHoje=[]; if(!L.length) return;
+  const T2=G.T;
+  if(L.length<=2){ L.forEach(m=>log(m.txt,'invasao',m.ex)); return; }
+  const gan={},per={}; L.filter(m=>m.v).forEach(m=>{ gan[m.a]=(gan[m.a]||0)+1; if(m.dn) per[m.dn]=(per[m.dn]||0)+1; });
+  const nom=o=>Object.keys(o).sort((a,b)=>o[b]-o[a]).slice(0,3).map(k=>k+' ('+o[k]+')').join(', ');
+  const n=L.filter(m=>m.v).length, fal=L.length-n;
+  const txt=G.frase?G.frase('mov',{n:n,fal:fal,gan:nom(gan)||'ninguém',per:nom(per)||'ninguém',tot:L.length,cs:n===1?'comunidade mudou':'comunidades mudaram'}):('Movimento na cidade: '+n+' comunidades trocaram de mãos.');
+  log(txt,'invasao',{img:'barricada',resumo:true}); };
 /* ---------------- passar o dia ---------------- */
 G.passarDia=function(){
   const S=G.S; if(S.fim) return;
   const antes=S.facs.map(F=>F.caixa);
   S.facs.forEach(F=>F.invHoje=0);
+  const LV=G.livro(); const var0=S.facs[S.jog].caixa-LV.fim; const hoje0=Object.assign({},LV.hoje); S.movHoje=[]; let cxEcon=null,ledg=null;
+  // equipe de vapores automática: contratar vapor é de graça, então a facção do jogador completa sozinha as bocas
+  if(S.autoVap!==false&&S.facs[S.jog].tipo!=='policia') G.terrsDe(S.jog).forEach(i=>{ const t=S.t[i]; if(t.ocup>0) return; const l=G.slots(i)-t.vap; if(l>0) t.vap+=Math.min(2,l); });
   // IA age
   S.facs.forEach(F=>{ if(F.ia&&F.viva) iaDia(F.id); });
   // economia
   S.facs.forEach(F=>{ if(!F.viva) return; let rec=0;
     S.t.forEach((t,i)=>{ if(t.d===F.id){ rec+=G.receitaTerr(i); } });
     if(F.tipo==='policia'){ rec+=G.verbaPolicia(F.id)*G.mod('verba',F.id); for(const k in F.esquema){ if(S.facs[k]&&S.facs[k].viva) rec+=F.esquema[k]*G.mod('arregoRec',F.id); } }
-    if(F.tributo!=null&&G.rel(F.id,F.tributo)==='alianca'){ const tr=Math.round(rec*.1); rec-=tr; S.facs[F.tributo].caixa+=tr; }
+    let trib=0; const rkTot=F.id===S.jog?S.t.reduce((a,t,i)=>a+(t.d===F.id?G.receitaRacket(i):0),0):0;
+    if(F.tributo!=null&&G.rel(F.id,F.tributo)==='alianca'){ const tr=Math.round(rec*.1); rec-=tr; trib=tr; S.facs[F.tributo].caixa+=tr; if(F.tributo===S.jog) LV.trib=(LV.trib||0)+tr; }
     const folha=G.folha(F.id); F.caixa+=rec-folha; F.ultRec=rec; F.ultFolha=folha;
+    if(F.id===S.jog){ cxEcon=F.caixa; ledg={rec:rec+trib,rk:rkTot,trib,det:G.folhaDet(F.id)}; }
     if(F.caixa<0){ // sem dinheiro: tropa abandona
       const perdas=Math.max(1,Math.round(G.soldadosFac(F.id)*.08)); let r=perdas; S.t.forEach(t=>{ if(t.d===F.id&&r>0&&t.sol>0){const q=Math.min(r,Math.ceil(t.sol*.1));t.sol-=q;r-=q;} });
       if(F.id===S.jog) log('Faltou dinheiro pra folha. '+perdas+' soldados largaram a tropa.','alerta');
@@ -380,7 +440,7 @@ G.passarDia=function(){
   pacoteEstado();
   if(S.apoioJog&&S.dia-S.apoioJog.dia>=1) S.apoioJog=null;
   // eventos do jogador
-  if(J.viva&&S.dia>1&&rnd()<.42) sortearEvento();
+  if(J.viva&&S.dia>1&&rnd()<.36) sortearEvento();
   // fim de jogo
   const minhas=G.terrsDe(S.jog).length;
   if(minhas===0&&!(J.tipo==='policia'&&J.reserva>0)){ S.fim='derrota'; log('Você perdeu tudo. A cidade tem novos donos.','fim'); }
@@ -388,6 +448,8 @@ G.passarDia=function(){
   G.emit('dia');
   S.dia++;
   S.facs.forEach((F,k)=>F.saldoDia=F.caixa-antes[k]);
+  G.fecharLivro(ledg,var0,hoje0,cxEcon);
+  G.resumoMovimento();
   G.emit('diaNovo');
   salvar();
 };
@@ -440,7 +502,7 @@ G.resolverPendente=function(escolha){
     const t=S.t[pd.t]; const F=S.facs[t.d];
     if(t.d!==S.jog) return {cancelado:true};
     if(escolha==='pagar'&&pd.uni&&pd.uni.bope&&rnd()<.65){ log('O BOPE não aceita acerto. A operação em '+T[pd.t].n+' seguiu.','alerta',{t:pd.t,img:'bope'}); escolha='trocar'; }
-    if(escolha==='pagar'){ if(F.caixa>=pd.custo){ F.caixa-=pd.custo; t.calor=Math.max(0,t.calor-20); log('Você pagou R$ '+fmt(pd.custo)+' e a viatura deu meia-volta em '+T[pd.t].n+'.','arrego',{t:pd.t}); salvar(); return {pago:true,custo:pd.custo}; } escolha='trocar'; }
+    if(escolha==='pagar'){ if(F.caixa>=pd.custo){ F.caixa-=pd.custo; G.nota(F.id,'Arrego',pd.custo); t.calor=Math.max(0,t.calor-20); log('Você pagou R$ '+fmt(pd.custo)+' e a viatura deu meia-volta em '+T[pd.t].n+'.','arrego',{t:pd.t}); salvar(); return {pago:true,custo:pd.custo}; } escolha='trocar'; }
     if(escolha==='esconder'){ const perda=Math.min(F.caixa,Math.round(G.receitaTerr(pd.t,true)*1.5)); F.caixa-=perda; const vp=Math.min(t.vap,RI(0,1)); t.vap-=vp; addPresos(S.jog,vp); t.ocup=2; t.calor=Math.max(0,t.calor-35);
       log('Você mandou esconder tudo em '+T[pd.t].n+'. A polícia levou carga e R$ '+fmt(perda)+'. '+vp+' preso(s).','operacao',{t:pd.t,img:'caveirao'}); salvar(); return {escondeu:true,perda,presos:vp}; }
     const r=resolverOperacao(pd.t,pd.b,pd.n,pd.bope,'trocar',pd.uni); salvar(); return r;
@@ -455,28 +517,45 @@ G.resolverPendente=function(escolha){
 /* eventos */
 const fmt=v=>Math.round(v).toLocaleString('pt-BR'); G.fmt=fmt;
 const pln=(n,a,b)=>n+' '+(n===1?a:b);
+const FR=(k,p,v)=>G.frase(k,Object.assign({t:p&&p.t!=null?T[p.t].n:''},v||{}));
 const EVENTOS=[
- {id:'x9',img:'soldado',cond:()=>G.terrsDe(G.S.jog).length>0&&G.jog().tipo!=='policia',tit:'Tem X9 na área',txt:p=>'Os crias desconfiam que tem alguém em '+T[p.t].n+' passando informação pro batalhão.',
-  ops:[{t:'Pagar R$ 2.000 pra descobrir quem é',fx:p=>{const J=G.jog(); if(J.caixa<2000) return 'Sem dinheiro. O X9 continua lá e a pressão aumentou.'; J.caixa-=2000; return 'O X9 foi descoberto e sumiu da área.';}},
-       {t:'Deixar pra lá',fx:p=>{G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+30,0,100); return 'A informação chegou no batalhão. '+T[p.t].n+' está mais quente.';}}]},
- {id:'desvio',img:'blindado',cond:()=>G.jog().tipo!=='policia'&&G.jog().caixa>25000,tit:'Fuzis desviados',txt:()=>'Um contato oferece 3 fuzis AK-47 desviados de um quartel por R$ 36.000, bem abaixo do preço.',
+ {id:'x9',img:'soldado',cond:()=>G.terrsDe(G.S.jog).length>0&&G.jog().tipo!=='policia',tit:'Tem X9 na área',txt:p=>FR('ev.x9',p),
+  ops:[{t:'Pagar R$ 2.000 pra descobrir quem é',fx:p=>{const J=G.jog(); if(J.caixa<2000) return 'Sem dinheiro. O X9 continua lá e a pressão aumentou.'; J.caixa-=2000; return FR('ev.x9.a',p);}},
+       {t:'Deixar pra lá',fx:p=>{G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+30,0,100); return FR('ev.x9.b',p);}}]},
+ {id:'desvio',img:'blindado',cond:()=>G.jog().tipo!=='policia'&&G.jog().caixa>25000,tit:'Fuzis desviados',txt:()=>FR('ev.desvio'),
   ops:[{t:'Comprar os 3 fuzis',fx:()=>{const J=G.jog(); if(J.caixa<36000) return 'Faltou dinheiro, o contato vendeu pra outro.'; J.caixa-=36000; J.ars.ak47=(J.ars.ak47||0)+3; return 'Três AK-47 chegaram no paiol.';}},{t:'Recusar',fx:()=>'Você recusou. Pode ser armadilha.'}]},
- {id:'baile',img:'barricada',cond:()=>G.jog().tipo==='trafico',tit:'Baile no fim de semana',txt:p=>'O pessoal quer fazer um baile em '+T[p.t].n+'. Dá movimento, mas chama atenção.',
-  ops:[{t:'Bancar o baile (R$ 3.000)',fx:p=>{const J=G.jog(); if(J.caixa<3000) return 'Sem dinheiro pro baile.'; J.caixa-=3000; G.S.t[p.t].baile=true; J.resp+=2; return 'O baile lotou '+T[p.t].n+'. Venda dobrada amanhã e a comunidade gostou.';}},{t:'Hoje não',fx:()=>'Sem baile essa semana.'}]},
- {id:'gerente',img:'dinheiro',cond:()=>G.terrsDe(G.S.jog).some(i=>G.S.t[i].ger),tit:'Gerente desviando',txt:p=>'O contador achou furo nas contas da boca de '+T[p.t].n+'. O gerente está desviando.',
+ {id:'baile',img:'barricada',cond:()=>G.jog().tipo==='trafico',tit:'Baile no fim de semana',txt:p=>FR('ev.baile',p),
+  ops:[{t:'Bancar o baile (R$ 3.000)',fx:p=>{const J=G.jog(); if(J.caixa<3000) return 'Sem dinheiro pro baile.'; J.caixa-=3000; G.S.t[p.t].baile=true; J.resp+=2; return FR('ev.baile.a',p);}},{t:'Hoje não',fx:()=>'Sem baile essa semana.'}]},
+ {id:'gerente',img:'dinheiro',cond:()=>G.terrsDe(G.S.jog).some(i=>G.S.t[i].ger),tit:'Gerente desviando',txt:p=>FR('ev.gerente',p),
   ops:[{t:'Tirar o gerente',fx:p=>{G.S.t[p.t].ger=0; return 'O gerente foi afastado de '+T[p.t].n+'.';}},{t:'Dar outra chance',fx:p=>{const J=G.jog(); const v=Math.min(J.caixa,RI(2000,6000)); J.caixa-=v; return 'Ele sumiu com mais R$ '+fmt(v)+' essa semana.';}}]},
- {id:'tv',img:'helicoptero',cond:()=>true,tit:'Equipe de TV',txt:p=>'Uma equipe de reportagem quer gravar em '+T[p.t].n+'.',
+ {id:'tv',img:'helicoptero',cond:()=>true,tit:'Equipe de TV',txt:p=>FR('ev.tv',p),
   ops:[{t:'Deixar gravar',fx:p=>{G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+15,0,100); G.jog().resp+=3; return 'A reportagem foi ao ar. Todo mundo falou de '+T[p.t].n+'.';}},{t:'Não deixar entrar',fx:()=>'A equipe foi embora sem gravar.'}]},
- {id:'politico',img:'dinheiro',cond:()=>G.jog().tipo!=='policia',tit:'Candidato quer entrar',txt:()=>'Um candidato a vereador oferece R$ 15.000 pra fazer campanha só ele nas suas comunidades.',
+ {id:'politico',img:'dinheiro',cond:()=>G.jog().tipo!=='policia',tit:'Candidato quer entrar',txt:()=>FR('ev.politico'),
   ops:[{t:'Aceitar o dinheiro',fx:()=>{G.jog().caixa+=15000; return 'Fechado. Só ele faz campanha nas suas áreas.';}},{t:'Recusar',fx:()=>{G.jog().resp+=1; return 'Você recusou o político.';}}]},
- {id:'temporal',img:'barricada',cond:()=>true,tit:'Temporal',txt:p=>'O temporal derrubou barracos em '+T[p.t].n+'. Famílias estão sem casa.',
+ {id:'temporal',img:'barricada',cond:()=>true,tit:'Temporal',txt:p=>FR('ev.temporal',p),
   ops:[{t:'Ajudar os moradores (R$ 4.000)',fx:p=>{const J=G.jog(); if(J.caixa<4000) return 'Sem dinheiro pra ajudar.'; J.caixa-=4000; J.resp+=4; G.S.t[p.t].olh+=1; return 'A comunidade não esquece. Ganhou mais um olheiro.';}},{t:'Não é problema seu',fx:p=>{G.jog().resp=Math.max(0,G.jog().resp-2); return 'Os moradores ficaram revoltados.';}}]},
- {id:'traira',img:'soldado',cond:()=>G.jog().tipo!=='policia'&&G.terrsDe(G.S.jog).length>2,tit:'Proposta da milícia',txt:p=>'Um miliciano propõe comprar a boca de '+T[p.t].n+' por R$ '+fmt(T[p.t].p*1.2+8000)+'.',
+ {id:'traira',img:'soldado',cond:()=>G.jog().tipo!=='policia'&&G.terrsDe(G.S.jog).length>2,tit:'Proposta da milícia',txt:p=>FR('ev.traira',p,{v:fmt(T[p.t].p*1.2+8000)}),
   ops:[{t:'Não vende',fx:()=>'Você mandou o recado: aqui não tem venda.'},{t:'Vender a comunidade',fx:p=>{const J=G.jog(); if(G.terrsDe(J.id).length<=1) return 'É sua única comunidade. Você não vendeu.'; const v=Math.round(T[p.t].p*1.2+8000); J.caixa+=v; const t=G.S.t[p.t]; t.d=3; t.vap=Math.floor(t.vap/2); t.sol=4; t.ger=0; return 'Você vendeu '+T[p.t].n+' para a Liga por R$ '+fmt(v)+'.';}}]},
+ {id:'feira',img:'dinheiro',cond:()=>G.jog().tipo!=='policia',tit:'Comerciantes querem pagar',txt:p=>FR('ev.feira',p),
+  ops:[{t:'Aceitar o pagamento adiantado',fx:p=>{const J=G.jog(); const v=Math.round(Math.min(7000,Math.max(2000,T[p.t].p*.9))/100)*100; J.caixa+=v; return 'Os comerciantes de '+T[p.t].n+' pagaram R$ '+fmt(v)+' adiantados pela segurança do mês.';}},{t:'Cobrar só no fim do mês',fx:p=>'Combinado: a taxa de '+T[p.t].n+' fica para o fim do mês.'}]},
+ {id:'carga',img:'blindado',cond:()=>G.jog().tipo!=='policia',tit:'Carga parada',txt:p=>FR('ev.carga',p),
+  ops:[{t:'Fechar o acerto',fx:p=>{const J=G.jog(); const v=RI(3500,8500); J.caixa+=v; G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+10,0,100); return 'Acerto fechado por R$ '+fmt(v)+'. O caminhão passou, mas a área em '+T[p.t].n+' esquentou um pouco.';}},{t:'Deixar passar',fx:()=>'O caminhão seguiu viagem sem problema e sem acerto.'}]},
+ {id:'festa',img:'barricada',cond:()=>G.jog().caixa>4000,tit:'Pedido de patrocínio',txt:p=>FR('ev.festa',p),
+  ops:[{t:'Patrocinar (R$ 1.500)',fx:p=>{const J=G.jog(); if(J.caixa<1500) return 'Sem dinheiro pra patrocinar.'; J.caixa-=1500; J.resp+=3; G.S.t[p.t].calor=clamp(G.S.t[p.t].calor-6,0,100); return 'A festa de '+T[p.t].n+' foi um sucesso e o nome da facção ficou bem visto.';}},{t:'Não dá agora',fx:()=>'A festa saiu sem o seu apoio.'}]},
+ {id:'lavagem',img:'dinheiro',cond:()=>G.jog().tipo!=='policia'&&G.terrsDe(G.S.jog).length>2,tit:'Proposta de lavagem',txt:p=>FR('ev.lavagem',p),
+  ops:[{t:'Aceitar a parceria',fx:p=>{const J=G.jog(); const v=RI(5000,11000); J.caixa+=v; G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+8,0,100); return 'A parceria rendeu R$ '+fmt(v)+' na primeira remessa. Em '+T[p.t].n+' o movimento chamou atenção.';}},{t:'Recusar',fx:()=>'Você recusou. Dinheiro de terceiro dá problema.'}]},
+ {id:'obra',img:'blindado',cond:()=>G.jog().tipo!=='policia',tit:'Obra da prefeitura',txt:p=>FR('ev.obra',p),
+  ops:[{t:'Cobrar o pedágio da obra',fx:p=>{const J=G.jog(); const v=Math.round(RI(4000,9000)/100)*100; J.caixa+=v; G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+6,0,100); return 'A empreiteira pagou R$ '+fmt(v)+' pra trabalhar em '+T[p.t].n+'.';}},{t:'Liberar a obra',fx:p=>{G.jog().resp+=3; return 'Os moradores de '+T[p.t].n+' gostaram do saneamento e da sua postura.';}}]},
+ {id:'gas',img:'dinheiro',cond:()=>G.jog().tipo!=='policia',tit:'Parceria do gás',txt:p=>FR('ev.gas',p),
+  ops:[{t:'Fechar a parceria',fx:p=>{const t=G.S.t[p.t]; if(T[p.t].p<D.RACKET.gas.pop) {G.jog().caixa+=2500; return 'A comunidade é pequena para a revenda, mas o distribuidor deixou R$ 2.500 de adiantamento.';} if(t.rkd!==t.d){ t.rk={}; t.rkd=t.d; } if(t.rk.gas) {G.jog().caixa+=2500; return 'Você já revende gás em '+T[p.t].n+'. O distribuidor pagou R$ 2.500 só pelo acordo.';} t.rk.gas=1; return 'A revenda de gás em '+T[p.t].n+' começou sem custo pra você.';}},{t:'Recusar',fx:()=>'Você ficou fora do negócio do gás.'}]},
+ {id:'briga',img:'soldado',cond:()=>G.terrsDe(G.S.jog).some(i=>G.S.t[i].vap>3)&&G.jog().tipo!=='policia',tit:'Briga na boca',txt:p=>FR('ev.briga',p),
+  ops:[{t:'Pagar o tratamento (R$ 1.500)',fx:p=>{const J=G.jog(); if(J.caixa<1500) return 'Sem dinheiro pro tratamento. Um vapor desistiu.'; J.caixa-=1500; J.resp+=1; return 'Os dois voltaram pra boca de '+T[p.t].n+' em poucos dias.';}},{t:'Deixar se resolver',fx:p=>{const t=G.S.t[p.t]; if(t.vap>0) t.vap--; return 'Um dos vapores largou a boca de '+T[p.t].n+'.';}}]},
+ {id:'jogo',img:'dinheiro',cond:()=>G.jog().tipo!=='policia',tit:'Ponto de jogo',txt:p=>FR('ev.jogo',p),
+  ops:[{t:'Liberar o ponto',fx:p=>{const J=G.jog(); const v=RI(2500,5000); J.caixa+=v; G.S.t[p.t].calor=clamp(G.S.t[p.t].calor+5,0,100); return 'O ponto de jogo em '+T[p.t].n+' pagou R$ '+fmt(v)+' de entrada.';}},{t:'Não liberar',fx:()=>'Você barrou o jogo na comunidade.'}]},
  {id:'midia_pol',img:'bope',cond:()=>G.jog().tipo==='policia',tit:'Pressão da mídia',txt:()=>'Os jornais cobram resultado contra o crime. O governador quer ação.',
   ops:[{t:'Prometer uma operação grande',fx:()=>{G.jog().caixa+=12000; return 'O governo liberou R$ 12.000 de verba extra.';}},{t:'Ignorar',fx:()=>{G.jog().resp=Math.max(0,G.jog().resp-2); return 'A cobrança continua.';}}]}
 ];
-function sortearEvento(){ const S=G.S; const L=EVENTOS.filter(e=>e.cond()); if(!L.length) return; const ev=pick(L); const ts=G.terrsDe(S.jog); if(!ts.length) return;
+function sortearEvento(){ const S=G.S; S.evHist=S.evHist||[]; let L=EVENTOS.filter(e=>e.cond()); if(!L.length) return; const L2=L.filter(e=>!S.evHist.includes(e.id)); if(L2.length) L=L2; const ev=pick(L); S.evHist.push(ev.id); if(S.evHist.length>5) S.evHist.shift(); const ts=G.terrsDe(S.jog); if(!ts.length) return;
   const p={tipo:'evento',id:ev.id,t:pick(ts)}; p.tit=ev.tit; p.txt=ev.txt(p); p.ops=ev.ops.map(o=>o.t); p.img=ev.img; if(G.foneEvento&&G.foneEvento(p,ev)) return; S.pend.push(p); }
 
 /* ---------------- IA ---------------- */
@@ -492,7 +571,7 @@ function iaDia(f){
     const front=T[i].v.some(j=>S.t[j].d!==f);
     const alvo=3+Math.round(T[i].p/5000)+(front?4:0)+Math.floor(S.dia/12);
     if(t.sol<alvo&&F.caixa>folha*4+400){ F.caixa-=400; t.sol++; }
-    if(t.vap>=G.slots(i)&&t.boca<5&&F.caixa>D.BOCA[t.boca].custo*3+folha*5&&rnd()<.3){ F.caixa-=D.BOCA[t.boca].custo; t.boca++; }
+    if(t.vap>=G.slots(i)&&t.boca<5&&F.caixa>D.BOCA[t.boca].custo*5+folha*5&&rnd()<.3){ F.caixa-=D.BOCA[t.boca].custo*1.8; t.boca++; }
     if(t.calor>70) t.esfr=true; else if(t.calor<35) t.esfr=false;
   });
   // armas
@@ -579,7 +658,7 @@ function invasaoApoiadora(a,i,apoio){
   const baixas=Math.round(usar*R(.05,.25)); const entram=usar-baixas;
   const ant=t.d;
   if(ant>=0){ const fug=Math.max(0,t.sol-Math.round(t.sol*R(.3,.6))); const amiga=T[i].v.find(j=>S.t[j].d===ant); if(fug>0&&amiga!=null) S.t[amiga].sol+=fug; }
-  t.d=a; t.sol=entram; t.olh=0; t.ger=0; t.vap=Math.floor(t.vap/2); t.boca=Math.max(1,t.boca-1); t.ocup=0; t.def=0; t.calor=clamp(t.calor+30,0,100);
+  t.d=a; t.sol=entram; t.olh=0; t.ger=0; if(a===S.jog){ t.vap=Math.ceil(t.vap*.7); t.boca=t.boca>2?t.boca-1:t.boca; } else { t.vap=Math.floor(t.vap/2); t.boca=Math.max(1,t.boca-1); } t.ocup=0; t.def=0; t.calor=clamp(t.calor+30,0,100);
   if(ant>=0){ if(G.rel(a,ant)!=='guerra') setRel(a,ant,'guerra'); checarMorte(ant); }
   return res;
 }

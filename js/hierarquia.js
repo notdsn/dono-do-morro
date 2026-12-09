@@ -104,10 +104,10 @@ function aceitarOrdem(o){ const S=G.S,h=H(); o.ini=S.dia; if(o.tp!=='reforco'&&o
 function cumprir(){ const S=G.S,h=H(),J=G.jog(),o=h.ordem; h.ordem=null; h.ok++; h.proxOrdem=S.dia+RI(3,5); conc(o.conc,'ordem cumprida'); if(o.rec) J.caixa+=o.rec; if(G.xp) G.xp(60+o.conc*3,'ordem');
   if(o.tp==='carga'){ J.ars.ar15=(J.ars.ar15||0)+2; J.ars.ak47=(J.ars.ak47||0)+1; J.eq.granada=(J.eq.granada||0)+3; }
   if(G.missProg) G.missProg('ordens',1);
-  G.fone.enviar(cF(),pick(['Isso aí. Serviço bem feito.','Tô vendo teu trabalho. Continua assim.','Falou e fez. É disso que a facção precisa.'])+(o.rec?' Mandei '+R$(o.rec)+' pra ti.':'')+(o.tp==='carga'?' Ficou contigo: 2 AR-15, 1 AK-47 e 3 granadas.':''),{});
+  G.fone.enviar(cF(),G.vari(['Isso aí. Serviço bem feito.','Tô vendo teu trabalho. Continua assim.','Falou e fez. É disso que a facção precisa.','Missão cumprida sem barulho. Gostei.','É assim que se sobe na facção. Segue firme.','Foi limpo e foi rápido. Anotei teu nome.'])+(o.rec?' Mandei '+R$(o.rec)+' pra ti.':'')+(o.tp==='carga'?' Ficou contigo: 2 AR-15, 1 AK-47 e 3 granadas.':''),{});
   X.log('Ordem do chefão cumprida: '+o.txt.split('.')[0]+'.','faccao',{img:'dinheiro'}); return {}; }
 function falhar(m){ const S=G.S,h=H(),o=h.ordem; h.ordem=null; h.falhas++; h.proxOrdem=S.dia+RI(3,5); conc(-12,'falhou na ordem: '+m);
-  G.fone.enviar(cF(),pick(['Te dei uma missão e tu falhou. Isso fica anotado.','Não cumpriu. Eu não esqueço.','Falhou comigo. Da próxima vez pensa duas vezes antes de dizer sim.']),{}); return {}; }
+  G.fone.enviar(cF(),G.vari(['Te dei uma missão e tu falhou. Isso fica anotado.','Não cumpriu. Eu não esqueço.','Falhou comigo. Da próxima vez pensa duas vezes antes de dizer sim.','Esperava mais. A facção não paga pra ouvir desculpa.','Missão perdida é prejuízo pra todo mundo. Vê se não repete.']),{}); return {}; }
 function checarOrdem(){ const S=G.S,h=H(),J=G.jog(),o=h.ordem; if(!o) return;
   if(o.tp==='tomar'){ if(S.t[o.alvo].d===S.jog) return cumprir(); if(S.dia>o.ate) return falhar(T[o.alvo].n+' não foi tomada'); }
   else if(o.tp==='arrego'){ if(S.dia>=o.ini+2&&!G.temArrego(S.jog,o.b)) return falhar('o arrego do '+BAT[o.b].n+' caiu'); if(S.dia>=o.ate) return cumprir(); }

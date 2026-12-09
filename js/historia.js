@@ -50,6 +50,8 @@ fone.info=function(c){
 function hora(){ const S=G.S; S.fone.hr=(S.fone.hr||0)+RI(7,48); const m=(8*60+((S.fone.hr+S.dia*53)%(15*60))); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
 fone.enviar=function(c,txt,o){
   const S=G.S; o=o||{}; const ch=S.fone.c[c]=S.fone.c[c]||{m:[],nl:0,u:0};
+  // mesma mensagem informativa de novo em poucos dias: não manda
+  if(!o.ops&&(o.de==null||o.de===0)&&ch.m.slice(-10).some(x=>x.de===0&&x.t===txt&&S.dia-x.d<=15)) return null;
   const m={id:++S.fone.seq,de:o.de==null?0:o.de,t:txt,d:S.dia,h:hora()};
   if(o.ops){ m.ops=o.ops; m.ac=o.ac; m.dd=o.dd||{}; m.ate=S.dia+(o.prazo||2); m.pad=o.pad==null?o.ops.length-1:o.pad; m.r=null; }
   ch.m.push(m); if(ch.m.length>60) ch.m.splice(0,ch.m.length-60);
@@ -97,7 +99,7 @@ AC.venda=function(m,k){ const S=G.S,J=G.jog(),f=m.dd.f,i=m.dd.i,v=m.dd.v; if(k!=
   log('Você comprou '+T[i].n+' de '+S.facs[f].nome+' por '+R$(v)+'. Sem um tiro.','diplomacia',{t:i}); mudaRancor(f,-10); G.emit('comprouArea',{i,f});
   return {txt:'Negócio feito. A chave é tua. Meus homens saem hoje.',res:{tipo:'foco',i}}; };
 AC.resposta=function(m,k){ const S=G.S,J=G.jog(),f=m.dd.f; if(!S.facs[f].viva) return {};
-  if(k===0){ mudaRancor(f,7); J.resp+=2; return {txt:pick(['Vamos ver quem fala mais alto.','Gostei da coragem. Vai precisar.','Anotado.'])}; }
+  if(k===0){ mudaRancor(f,7); J.resp+=2; return {txt:G.vari(['Vamos ver quem fala mais alto.','Gostei da coragem. Vai precisar.','Anotado.','Resposta boa. Vamos ver se aguenta o tranco.','Tá falando alto pra quem tem pouca gente.','Guardei. Quando a hora chegar, a gente conversa.'])}; }
   if(m.ops.length>2&&k===1){ const v=m.dd.v||3000; if(J.caixa<v) return {txt:'Nem dinheiro pra presente tu tem.'}; J.caixa-=v; S.facs[f].caixa+=v; mudaRancor(f,-22); return {txt:'Tá bom. Por enquanto.'}; }
   return {}; };
 AC.x9=function(m,k){ const S=G.S,J=G.jog(),d=m.dd; if(k!==0) return d.tipo==='traira'?{}:{txt:'Depois não diz que eu não avisei.'};
@@ -125,6 +127,7 @@ G.ehQG=i=>!!G.S.t[i].qg;
 function vizinhos(f){ const S=G.S,J=S.jog; return G.terrsDe(f).some(i=>T[i].v.some(j=>S.t[j].d===J)); }
 function areaPerto(f){ const S=G.S,J=S.jog; const L=G.terrsDe(J).filter(i=>T[i].v.some(j=>S.t[j].d===f)); return L.length?pick(L):(G.terrsDe(J).length?pick(G.terrsDe(J)):-1); }
 function areaDeles(f){ const S=G.S,J=S.jog; const L=G.terrsDe(f).filter(i=>T[i].v.some(j=>S.t[j].d===J)); return L.length?pick(L):-1; }
+const F_=i=>{ const d=G.S.t[i].d; return d>=0?G.S.facs[d].sigla:'lá'; };
 function nomeJog(){ const J=G.jog(); return J.tipo==='policia'?'coronel':J.chefe; }
 
 function mensagemChefe(f){
@@ -136,21 +139,21 @@ function mensagemChefe(f){
   const mem=C.mem.length?C.mem[C.mem.length-1].t:null;
   // provocação depois de ganhar
   if(C.ganhou&&S.dia-C.ganhou.dia<=2){ const n=T[C.ganhou.i].n; C.ganhou=null;
-    fone.enviar(c,pick(['E aí, '+nomeJog()+'? '+n+' agora é nossa. Teus moleques correram feio.','Manda mais gente da próxima vez. '+n+' foi fácil.','Avisei. '+n+' era só o começo.']),{ops:['Responder à altura','Ignorar'],ac:'resposta',dd:{f}}); return true; }
+    fone.enviar(c,G.vari(['E aí, '+nomeJog()+'? '+n+' agora é nossa. Teus moleques correram feio.','Manda mais gente da próxima vez. '+n+' foi fácil.','Avisei. '+n+' era só o começo.','Dormiu no ponto, '+nomeJog()+'. '+n+' agora tem outro dono.','Pode procurar teus homens em '+n+'. Só achou o recado.','Quem manda em '+n+' agora sou eu. Aprende com isso.','Foi rápido em '+n+'. Esperava mais de ti.']),{ops:['Responder à altura','Ignorar'],ac:'resposta',dd:{f}}); return true; }
   if(F.tipo==='policia'){ // comandante da PM falando com o crime
-    fone.enviar(c,pick(['Seu nome já está no relatório do Comando. Cresceu demais.','Cada boca nova sua é uma operação a mais na minha mesa.','Aproveita enquanto dá. O caveirão já sabe o caminho de '+nA+'.']),{}); return true; }
+    fone.enviar(c,G.vari(['Seu nome já está no relatório do Comando. Cresceu demais.','Cada boca nova sua é uma operação a mais na minha mesa.','Aproveita enquanto dá. O caveirão já sabe o caminho de '+nA+'.','O inquérito sobre você já tem uma pasta grossa. Falta só o mandado.','A inteligência do batalhão está de olho em '+nA+'. Fica o aviso.','Não confunda tolerância com permissão. Cresceu demais.','Teu movimento em '+nA+' já chegou até o comando. Pensa bem.']),{}); return true; }
   if(pol){ // chefe de facção falando com a PM jogadora
     if(C.per==='negociador'&&!J.esquema[f]&&rnd()<.5){ const v=Math.round((900+G.terrsDe(f).length*130)/100)*100; fone.enviar(c,'Coronel, todo mundo ganha se ninguém se machucar. '+R$(v)+' por dia na conta de sempre e a PM esquece as nossas áreas.',{ops:['Aceitar o arrego','Recusar'],ac:'arrego',dd:{f,v}}); J.ofertas[f]=v; return true; }
-    fone.enviar(c,pick(['Coronel, cada vez que o senhor sobe, alguém desce. Pensa nisso.','Sobe de novo em '+(areaDeles(f)>=0?T[areaDeles(f)].n:'nossas áreas')+' pra ver o que acontece.',mem?mem+'. A gente não esquece, coronel.':'A gente sabe onde fica o batalhão, coronel.']),{}); return true; }
+    fone.enviar(c,G.vari(['Coronel, cada vez que o senhor sobe, alguém desce. Pensa nisso.','O senhor sabe quantos moradores perdem a noite com a sua operação, coronel?','Coronel, a gente guarda cada tiro que o senhor dá em '+(areaDeles(f)>=0?T[areaDeles(f)].n:'nossa área')+'. A conta vem.','Sobe de novo em '+(areaDeles(f)>=0?T[areaDeles(f)].n:'nossas áreas')+' pra ver o que acontece.',mem?mem+'. A gente não esquece, coronel.':'A gente sabe onde fica o batalhão, coronel.']),{}); return true; }
   // crime x crime
   if(C.per==='negociador'){
     if(r==='guerra'&&ratio<1.3&&rnd()<.6){ fone.enviar(c,nomeJog()+', guerra não dá lucro pra ninguém. Doze dias de paz, cada um no seu canto. Fechado?',{ops:['Fechar trégua','Recusar'],ac:'tregua',dd:{f}}); return true; }
-    const i=areaDeles(f); if(i>=0&&rnd()<.6){ const v=Math.round((T[i].p*1.6+9000)*(F.caixa<20000?.8:1.1)/1000)*1000; fone.enviar(c,'Tô precisando de caixa. Te passo '+T[i].n+' por '+R$(v)+'. Moradores, boca e ponto. Sem tiro.',{ops:['Comprar por '+R$(v),'Não interessa'],ac:'venda',dd:{f,i,v}}); return true; }
+    const i=areaDeles(f); if(i>=0&&rnd()<.6){ const v=Math.round((T[i].p*1.6+9000)*(F.caixa<20000?.8:1.1)/1000)*1000; fone.enviar(c,G.vari(['Tô precisando de caixa. Te passo '+T[i].n+' por '+R$(v)+'. Moradores, boca e ponto. Sem tiro.','Prefiro vender '+T[i].n+' a perder na bala. '+R$(v)+' e a chave é tua.','Pra fechar as contas eu entrego '+T[i].n+' por '+R$(v)+'. Boca organizada, sem confusão.','Tenho uma proposta: '+T[i].n+' por '+R$(v)+'. Sem tiroteio, sem troca de vingança.']),{ops:['Comprar por '+R$(v),'Não interessa'],ac:'venda',dd:{f,i,v}}); return true; }
   }
   if(C.per==='agressivo'&&ratio>1.4&&r!=='tregua'&&rnd()<.5){ const v=Math.round(Math.max(4000,J.caixa*.12)/1000)*1000; fone.enviar(c,'Tu tá cercado, '+nomeJog()+'. Me manda '+R$(v)+' e eu seguro meus homens por dez dias.',{ops:['Pagar '+R$(v),'Recusar'],ac:'pedagio',dd:{f,v}}); return true; }
   if(C.per==='paranoico'&&rnd()<.5){ const ts=G.terrsDe(f); if(ts.length){ const i=pick(ts); const q=Math.min(S.t[i].sol,RI(1,3)); S.t[i].sol-=q; if(q) log(C.nome+' mandou eliminar '+q+' dos próprios soldados em '+T[i].n+', acusados de X9.','queda',{t:i,f}); }
-    fone.enviar(c,pick(['Sei que tem X9 teu na minha área. Já achei dois. O próximo é teu.','Meus rádios tão grampeados e eu sei que é coisa tua.']),{ops:['Responder à altura','Mandar um presente ('+R$(3000)+')','Ignorar'],ac:'resposta',dd:{f,v:3000}}); return true; }
-  const txt = (C.per==='vingativo'&&mem)? mem+'. Lembra? Eu lembro todo dia.' : pick(['Fica esperto, '+nomeJog()+'. '+nA+' tá na nossa mira.','Recado dado: quem mexe com '+F.sigla+' não dorme tranquilo.',(mem?mem+'. Tu acha que eu esqueci?':'Vai aproveitando enquanto dá. A conta chega.')]);
+    fone.enviar(c,G.vari(['Sei que tem X9 teu na minha área. Já achei dois. O próximo é teu.','Meus rádios tão grampeados e eu sei que é coisa tua.','Alguém soprou meu horário pro batalhão e o dedo aponta pra ti.','Cada vez que a polícia sobe, eu penso em ti. Cuidado com o que tu semeia.','Parei de acreditar em coincidência. Tem rastro teu nessa história.']),{ops:['Responder à altura','Mandar um presente ('+R$(3000)+')','Ignorar'],ac:'resposta',dd:{f,v:3000}}); return true; }
+  const txt = (C.per==='vingativo'&&mem)? mem+'. Lembra? Eu lembro todo dia.' : G.vari(['Fica esperto, '+nomeJog()+'. '+nA+' tá na nossa mira.','Recado dado: quem mexe com '+F.sigla+' não dorme tranquilo.','Tua tropa em '+nA+' tá contada. É só eu mandar.','A paciência de '+F.sigla+' tem prazo, '+nomeJog()+'.','Eu falo uma vez só: sai de '+nA+' ou a conversa muda de tom.',(mem?mem+'. Tu acha que eu esqueci?':'Vai aproveitando enquanto dá. A conta chega.')]);
   fone.enviar(c,txt,{ops:['Responder à altura','Mandar um presente ('+R$(3000)+')','Ignorar'],ac:'resposta',dd:{f,v:3000}}); return true;
 }
 
@@ -332,5 +335,5 @@ G.addMod('aviso',i=>{ const S=G.S; return S.hist&&S.hist.avisoAte>=S.dia&&S.t[i]
 G.on('dia',()=>{ const S=G.S, J=G.jog(); if(!S.hist||S.dia<6||rnd()>.06) return; if(G.foneTem('x9')||G.foneTem('denuncia')) return;
   if(J.tipo==='policia'){ const L=S.t.map((t,i)=>i).filter(i=>S.t[i].d>=0&&!G.ehPolicia(S.t[i].d)&&S.t[i].sol>=6); if(!L.length) return; const i=pick(L); fone.enviar('inf','Denúncia anônima: tem paiol de fuzil escondido em '+T[i].n+'. Os caras trocam de turno de madrugada.',{ops:['Mandar a inteligência checar','Arquivar'],ac:'denuncia',dd:{i},prazo:2}); return; }
   const L=S.t.map((t,i)=>i).filter(i=>S.t[i].d!==J.id&&T[i].v.some(j=>S.t[j].d===J.id)); if(!L.length) return; const i=pick(L); const v=Math.round((1500+T[i].p*.15)/500)*500;
-  fone.enviar('x9','Tenho a contenção de '+T[i].n+': quantos são e a hora da troca. '+R$(v)+'.',{ops:['Pagar '+R$(v),'Recusar'],ac:'x9',dd:{tipo:'rival',i,v},prazo:2}); });
+  fone.enviar('x9',G.vari(['Tenho a contenção de '+T[i].n+': quantos são e a hora da troca. '+R$(v)+'.','Um soldado de '+F_(i)+' me passa o horário da guarda em '+T[i].n+'. Informação por '+R$(v)+'.','Sei quem fica no portão de '+T[i].n+' e quando troca o turno. Fecha por '+R$(v)+'?','Tenho o número de homens e as posições em '+T[i].n+'. Informação quente: '+R$(v)+'.']),{ops:['Pagar '+R$(v),'Recusar'],ac:'x9',dd:{tipo:'rival',i,v},prazo:2}); });
 })();

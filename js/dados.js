@@ -30,20 +30,26 @@ D.EQUIP=[
 ];
 // equipe por comunidade; salário por dia (R$)
 D.EQUIPE={
- gerente:{nome:'Gerente',sal:70,desc:'Cuida da boca: +20% nas vendas e menos bagunça.'},
- vapor:{nome:'Vapor',sal:25,desc:'Vende na boca. Cada um rende conforme a região.'},
+ gerente:{nome:'Gerente',sal:60,desc:'Cuida da boca: +20% nas vendas e menos bagunça.'},
+ vapor:{nome:'Vapor',sal:18,desc:'Vende na boca. Cada um rende conforme a região.'},
  cobrador:{nome:'Cobrador',sal:25,desc:'Cobra taxa de segurança, gás, gatonet e transporte.'},
- soldado:{nome:'Soldado',sal:30,desc:'Defende e invade. Usa as armas do arsenal.'},
- olheiro:{nome:'Olheiro',sal:20,desc:'Fica de olho. Com rádio, avisa operação a tempo.'},
+ soldado:{nome:'Soldado',sal:22,desc:'Defende e invade. Usa as armas do arsenal.'},
+ olheiro:{nome:'Olheiro',sal:14,desc:'Fica de olho. Com rádio, avisa operação a tempo.'},
  pm:{nome:'Policial',sal:0,desc:'Efetivo da PM. Salário pago pelo Estado.'}
 };
-D.CONTRATO={soldado:400,vapor:0,cobrador:0,olheiro:0,gerente:1500,pm:0};
+D.CONTRATO={soldado:320,vapor:0,cobrador:0,olheiro:0,gerente:1500,pm:0};
 D.CENTRAL={
  contador:{nome:'Contador',sal:60,desc:'Corta 10% da folha de pagamento e lava o dinheiro.'},
  advogado:{nome:'Advogado',sal:120,desc:'Tira os presos da cadeia na metade do tempo.'},
  braco:{nome:'Braço direito',sal:90,desc:'+10% de força na defesa de todas as comunidades.'}
 };
-D.BOCA=[ {nv:1,slots:3,custo:0},{nv:2,slots:6,custo:4000},{nv:3,slots:10,custo:12000},{nv:4,slots:15,custo:30000},{nv:5,slots:22,custo:70000} ];
+// rackets: negócios extras numa comunidade. Rendem por morador, todo dia. Perdem-se se a área trocar de dono.
+D.RACKET={
+ gas:{nome:'Gás de botijão',custo:3500,taxa:.035,calor:.15,pop:1500,desc:'Revenda do botijão na área. Retorno lento e seguro.'},
+ gatonet:{nome:'Gatonet',custo:5000,taxa:.05,calor:.25,pop:2500,desc:'Internet e TV a cabo clandestinas. Rende por morador.'},
+ van:{nome:'Vans e kombis',custo:7000,taxa:.065,calor:.2,pop:3500,desc:'Transporte alternativo da comunidade até o metrô.'}
+};
+D.BOCA=[ {nv:1,slots:3,custo:0},{nv:2,slots:6,custo:2500},{nv:3,slots:10,custo:7000},{nv:4,slots:15,custo:16000},{nv:5,slots:22,custo:36000} ];
 D.FAC=[
  {id:0,sigla:'CR',nome:'Comando Rubro',tipo:'trafico',cor:'#d32f2f',chefe:'Mão de Ferro',foto:1,caixa:90000,
   sementes:['Morro do Alemão','Nova Brasília (Complexo do Alemão)','Jacarezinho','Chapadão','Cantagalo e Pavão-Pavãozinho','Complexo da Penha (Vila Cruzeiro)','Mangueira','Morro do Estado','Vidigal'],alvo:44},
