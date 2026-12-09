@@ -30,6 +30,7 @@ MX.dicas=function(){ const S=G.S,J=G.jog(); if(J.tipo==='policia') return []; co
   if(pv.rec>0&&pv.fol>pv.rec*.6) L.push({p:1,t:'A folha come '+Math.round(pv.fol/pv.rec*100)+'% do faturamento. Mais soldados que o necessário é a causa mais comum de caixa fraco. Segure contratações até a boca render mais.'});
   // 7. caixa curto
   if(pv.dias<3&&pv.fol>0) L.push({p:0,t:'O caixa cobre só '+pv.dias.toFixed(1).replace('.',',')+' dias de folha. Se zerar, a tropa abandona. Segure compras de arma e esquadrão.'});
+  const fe=G.fatorExpansao(J.id); if(fe<.97) L.push({p:3,t:'Com '+ts.length+' comunidades o controle se dilui: as vendas rendem '+Math.round((1-fe)*100)+'% a menos do que renderiam. Negócios de fachada e boca melhorada compensam mais do que abrir frente nova.'});
   // 8. calor alto
   const q=ts.filter(i=>S.t[i].calor>60&&!S.t[i].esfr).length; if(q>=3) L.push({p:3,t:q+' comunidades estão com calor acima de 60. Esfriar a venda ou pagar arrego evita operação, que custa mercadoria e gente.'});
   L.sort((a,b)=>a.p-b.p); return L.slice(0,4); };

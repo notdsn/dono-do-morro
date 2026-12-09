@@ -120,6 +120,9 @@ G.folhaDet=function(f){ const F=G.S.facs[f]; const d={soldados:0,vapores:0,olhei
   for(const k in D.CENTRAL) if(F.central[k]) d.central+=D.CENTRAL[k].sal;
   const m=(F.central.contador?0.9:1)*G.mod('folha',f); for(const k in d) d[k]=d[k]*m; return d; };
 // as IAs seguem com os custos antigos (salários e bocas mais caros), só o jogador ganhou a tabela reduzida
+// controle diluído: depois de umas 24 comunidades, cada nova rende menos para quem joga (as IAs ficam como estavam)
+G.fatorExpansao=function(f){ const S=G.S; if(!S||f!==S.jog) return 1; let n=0; for(const t of S.t) if(t.d===f) n++; return n>24?1/(1+0.015*(n-24)):1; };
+G.addMod('receita',f=>G.fatorExpansao(f));
 G.addMod('folha',f=>{ const S=G.S; if(!S||f===S.jog) return 1; return S.facs[f]&&S.facs[f].tipo!=='policia'?1.36:1; });
 G.folha=function(f){ const d=G.folhaDet(f); return Math.round(d.soldados+d.vapores+d.olheiros+d.gerentes+d.central+d.policia); };
 G.verbaPolicia=f=>3000+260*G.terrsDe(f).length;
